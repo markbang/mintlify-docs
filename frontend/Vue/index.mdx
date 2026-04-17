@@ -1,0 +1,499 @@
+---
+title: "Vue 3 — Progressive JavaScript Framework Guide"
+description: "Comprehensive Vue 3 guide covering Composition API, reactivity, Vue Router, Pinia state management, composables, and component patterns with real code examples."
+---
+
+Vue.js is a progressive JavaScript framework for building user interfaces. You can adopt it incrementally — start with a simple CDN script on a single page, then grow into a fully-featured single-page application with routing, state management, and TypeScript. Vue 3 is the current recommended version, and this guide focuses exclusively on its Composition API and `<script setup>` syntax.
+
+## Vue 3 vs Vue 2
+
+Vue 3 ships several major improvements over Vue 2 that you will notice immediately:
+
+| Feature | Vue 2 | Vue 3 |
+|---|---|---|
+| API style | Options API | Composition API (recommended) |
+| TypeScript | Limited | Full support |
+| Bundle size | Larger | Smaller (tree-shaking) |
+| Performance | Baseline | Improved VDOM + reactivity |
+| State management | Vuex | Pinia (recommended) |
+
+<Note>
+  The Options API still works in Vue 3 and is not deprecated. However, all new code in this guide uses the Composition API and `<script setup>`, which is the recommended pattern.
+</Note>
+
+## Getting started
+
+<Tabs>
+  <Tab title="create-vue (recommended)">
+    ```bash
+    npm create vue@latest
+    ```
+    The interactive wizard lets you opt into TypeScript, Vue Router, Pinia, Vitest, and ESLint. This is the fastest way to scaffold a production-ready project.
+  </Tab>
+  <Tab title="Manual">
+    ```bash
+    npm init vue@latest my-app
+    cd my-app
+    npm install
+    npm run dev
+    ```
+  </Tab>
+  <Tab title="CDN (no build step)">
+    ```html
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+
+    <div id="app">{{ message }}</div>
+
+    <script>
+      const { createApp } = Vue
+      createApp({
+        data() {
+          return {
+            message: 'Hello Vue!'
+          }
+        }
+      }).mount('#app')
+    </script>
+    ```
+  </Tab>
+</Tabs>
+
+## Template syntax
+
+### Interpolation and binding
+
+```vue
+<template>
+  <!-- Text interpolation -->
+  <p>{{ message }}</p>
+
+  <!-- Raw HTML (use with care — XSS risk) -->
+  <div v-html="rawHtml"></div>
+
+  <!-- Attribute binding (shorthand :) -->
+  <img :src="imageUrl" :alt="imageAlt">
+
+  <!-- Expressions -->
+  <p>{{ count + 1 }}</p>
+  <p>{{ ok ? 'YES' : 'NO' }}</p>
+</template>
+```
+
+### Directives
+
+```vue
+<template>
+  <!-- Conditional rendering -->
+  <p v-if="seen">Now you see me</p>
+  <p v-else-if="type === 'B'">B</p>
+  <p v-else>else</p>
+
+  <!-- Toggle visibility (keeps element in DOM) -->
+  <p v-show="isVisible">Show/hide</p>
+
+  <!-- List rendering — always provide :key -->
+  <li v-for="item in items" :key="item.id">
+    {{ item.text }}
+  </li>
+
+  <!-- Event listeners -->
+  <button v-on:click="handleClick">Click</button>
+  <button @click="handleClick">Shorthand</button>
+
+  <!-- Two-way binding -->
+  <input v-model="message">
+</template>
+```
+
+<Tip>
+  Always provide a stable `:key` on `v-for` elements. Using the array index as a key leads to subtle bugs when items are reordered or removed.
+</Tip>
+
+## Single file components (SFC)
+
+Vue's `.vue` format colocates template, logic, and styles in one file.
+
+```vue
+<script setup>
+import { ref, computed } from 'vue'
+
+// Reactive state
+const count = ref(0)
+
+// Computed property
+const doubleCount = computed(() => count.value * 2)
+
+// Method
+function increment() {
+  count.value++
+}
+</script>
+
+<template>
+  <div>
+    <p>Count: {{ count }}</p>
+    <p>Double: {{ doubleCount }}</p>
+    <button @click="increment">+1</button>
+  </div>
+</template>
+
+<style scoped>
+button {
+  padding: 0.5rem 1rem;
+}
+</style>
+```
+
+## Props and emit
+
+<CodeGroup>
+
+```vue Child.vue
+<script setup>
+const props = defineProps({
+  title: String,
+  count: {
+    type: Number,
+    default: 0
+  }
+})
+
+const emit = defineEmits(['update', 'delete'])
+
+function handleUpdate() {
+  emit('update', props.count + 1)
+}
+</script>
+
+<template>
+  <div>
+    <h2>{{ title }}</h2>
+    <p>{{ count }}</p>
+    <button @click="handleUpdate">Update</button>
+  </div>
+</template>
+```
+
+```vue Parent.vue
+<script setup>
+import Child from './Child.vue'
+import { ref } from 'vue'
+
+const count = ref(0)
+
+function handleUpdate(newCount) {
+  count.value = newCount
+}
+</script>
+
+<template>
+  <Child
+    title="My Component"
+    :count="count"
+    @update="handleUpdate"
+  />
+</template>
+```
+
+</CodeGroup>
+
+## Composition API
+
+### Reactivity primitives
+
+```vue
+<script setup>
+import { ref, reactive, computed, watch, watchEffect } from 'vue'
+
+// ref — for primitives
+const count = ref(0)
+console.log(count.value) // access with .value
+
+// reactive — for objects
+const state = reactive({
+  name: 'John',
+  age: 30
+})
+
+// computed — cached derived state
+const fullName = computed(() => {
+  return `${state.name} Doe`
+})
+
+// watch — react to specific changes
+watch(count, (newVal, oldVal) => {
+  console.log(`count changed: ${oldVal} -> ${newVal}`)
+})
+
+// watchEffect — auto-tracks all dependencies
+watchEffect(() => {
+  console.log(`Count is: ${count.value}`)
+})
+</script>
+```
+
+### Lifecycle hooks
+
+```vue
+<script setup>
+import { onMounted, onUpdated, onUnmounted } from 'vue'
+
+onMounted(() => {
+  console.log('Component mounted')
+})
+
+onUpdated(() => {
+  console.log('Component updated')
+})
+
+onUnmounted(() => {
+  console.log('Component unmounted')
+})
+</script>
+```
+
+### Composables
+
+Composables are plain functions that encapsulate and reuse stateful logic — Vue 3's answer to React Hooks.
+
+<CodeGroup>
+
+```javascript composables/useCounter.js
+import { ref } from 'vue'
+
+export function useCounter(initialValue = 0) {
+  const count = ref(initialValue)
+
+  function increment() {
+    count.value++
+  }
+
+  function decrement() {
+    count.value--
+  }
+
+  return {
+    count,
+    increment,
+    decrement
+  }
+}
+```
+
+```vue MyComponent.vue
+<script setup>
+import { useCounter } from './composables/useCounter'
+
+const { count, increment, decrement } = useCounter(10)
+</script>
+```
+
+</CodeGroup>
+
+## Vue Router
+
+### Setup
+
+```bash
+npm install vue-router@4
+```
+
+<CodeGroup>
+
+```javascript router/index.js
+import { createRouter, createWebHistory } from 'vue-router'
+import Home from '../views/Home.vue'
+import About from '../views/About.vue'
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes: [
+    { path: '/', component: Home },
+    { path: '/about', component: About },
+    { path: '/user/:id', component: User }
+  ]
+})
+
+export default router
+```
+
+```javascript main.js
+import { createApp } from 'vue'
+import App from './App.vue'
+import router from './router'
+
+createApp(App).use(router).mount('#app')
+```
+
+</CodeGroup>
+
+### Navigation
+
+```vue
+<template>
+  <router-link to="/">Home</router-link>
+  <router-link to="/about">About</router-link>
+
+  <router-view />
+</template>
+
+<script setup>
+import { useRouter, useRoute } from 'vue-router'
+
+const router = useRouter()
+const route = useRoute()
+
+// Programmatic navigation
+function goToAbout() {
+  router.push('/about')
+}
+
+// Access route params
+const userId = route.params.id
+</script>
+```
+
+## State management with Pinia
+
+Pinia is the official state management library for Vue 3. It replaces Vuex with a simpler, type-safe API.
+
+### Setup
+
+```bash
+npm install pinia
+```
+
+```javascript
+// main.js
+import { createPinia } from 'pinia'
+app.use(createPinia())
+```
+
+### Defining a store
+
+```javascript
+// stores/counter.js
+import { defineStore } from 'pinia'
+import { ref, computed } from 'vue'
+
+export const useCounterStore = defineStore('counter', () => {
+  // state
+  const count = ref(0)
+
+  // getters
+  const doubleCount = computed(() => count.value * 2)
+
+  // actions
+  function increment() {
+    count.value++
+  }
+
+  return {
+    count,
+    doubleCount,
+    increment
+  }
+})
+```
+
+### Using the store
+
+```vue
+<script setup>
+import { useCounterStore } from '@/stores/counter'
+
+const counter = useCounterStore()
+</script>
+
+<template>
+  <div>
+    <p>{{ counter.count }}</p>
+    <p>{{ counter.doubleCount }}</p>
+    <button @click="counter.increment">+1</button>
+  </div>
+</template>
+```
+
+## Common patterns
+
+### Named slots
+
+<CodeGroup>
+
+```vue Card.vue
+<template>
+  <div class="card">
+    <header>
+      <slot name="header">Default title</slot>
+    </header>
+    <main>
+      <slot>Default content</slot>
+    </main>
+    <footer>
+      <slot name="footer"></slot>
+    </footer>
+  </div>
+</template>
+```
+
+```vue Usage
+<Card>
+  <template #header>
+    <h1>Custom title</h1>
+  </template>
+
+  <p>Main content</p>
+
+  <template #footer>
+    <button>Confirm</button>
+  </template>
+</Card>
+```
+
+</CodeGroup>
+
+### Async components
+
+```vue
+<script setup>
+import { defineAsyncComponent } from 'vue'
+
+const AsyncComp = defineAsyncComponent(() =>
+  import('./components/AsyncComponent.vue')
+)
+</script>
+```
+
+### Teleport
+
+Use `<Teleport>` to render content outside the component's DOM tree — ideal for modals and tooltips:
+
+```vue
+<template>
+  <Teleport to="body">
+    <div class="modal">
+      Modal content
+    </div>
+  </Teleport>
+</template>
+```
+
+## Best practices
+
+<Steps>
+  <Step title="Use Composition API with script setup">
+    It is the recommended Vue 3 pattern, produces less boilerplate, and has better TypeScript inference.
+  </Step>
+  <Step title="Validate your props">
+    Define explicit types and defaults with `defineProps`. This documents your component's API and surfaces bugs early.
+  </Step>
+  <Step title="Extract composables for reusable logic">
+    Any stateful logic that appears in more than one component belongs in a composable under `src/composables/`.
+  </Step>
+  <Step title="Keep computed properties for derived state">
+    Never write complex expressions in templates. Move them to `computed` — they are cached and automatically invalidated.
+  </Step>
+  <Step title="Add TypeScript">
+    Vue 3's `defineProps<T>()` and `defineEmits<T>()` generics give you full type safety with minimal overhead.
+  </Step>
+</Steps>

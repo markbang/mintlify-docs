@@ -1,0 +1,61 @@
+---
+title: "Desktop and Client Software Development Overview"
+description: "What client apps are, framework options including Flutter and Tauri, and guidance on choosing the right tool for your desktop or mobile project."
+---
+
+Client software refers to the applications users run on their own devices — the `.exe`, `.apk`, and `.ipa` files you download and install. Client development is the discipline of building those applications, covering everything from mobile apps on iOS and Android to desktop programs on Windows, macOS, and Linux. This section covers the frameworks and tools used in this knowledge base to build cross-platform client software.
+
+<CardGroup cols={2}>
+  <Card title="Tauri" icon="window" href="/software/tauri">
+    Rust-powered desktop app framework. Use your existing web frontend and ship a lightweight native binary.
+  </Card>
+  <Card title="Flutter" icon="smartphone">
+    Google's open-source UI framework for building natively compiled apps for mobile, desktop, and web from a single Dart codebase.
+  </Card>
+</CardGroup>
+
+## Choosing a framework
+
+The right choice depends on your existing skills, target platforms, and performance requirements.
+
+<Tabs>
+  <Tab title="Tauri">
+    **Best when you already know web development.** Tauri lets you build the UI with any frontend framework (Vue, React, Svelte, etc.) and use Rust for the native backend. The resulting binary is dramatically smaller than Electron apps because it uses the OS's built-in WebView instead of bundling Chromium. See the [Tauri guide](/software/tauri).
+
+    - Target: Windows, macOS, Linux (iOS and Android in Tauri v2)
+    - Languages: TypeScript/JavaScript (UI) + Rust (native layer)
+    - Strengths: tiny bundle size, strong security model, familiar web tooling
+  </Tab>
+  <Tab title="Flutter">
+    **Best when you need true mobile-first cross-platform.** Flutter compiles to native ARM code and renders every pixel itself using the Skia/Impeller graphics engine, so the UI looks and performs identically on every platform.
+
+    - Target: iOS, Android, Web, Windows, macOS, Linux
+    - Language: Dart
+    - Strengths: consistent UI across all platforms, rich widget library, excellent mobile performance
+  </Tab>
+</Tabs>
+
+<Note>
+  Both Tauri and Flutter follow the "write once, run anywhere" principle, but they take fundamentally different approaches. Tauri re-uses the OS WebView for rendering; Flutter draws its own UI. Choose Tauri if your team is already comfortable with web technologies. Choose Flutter if native mobile is your primary target.
+</Note>
+
+## What is a client app?
+
+A client application runs on the end user's device rather than on a server. It may communicate with a backend API, but the code executes locally. Common types include:
+
+- **Desktop apps** — native GUI programs for Windows, macOS, or Linux
+- **Mobile apps** — iOS (`.ipa`) and Android (`.apk`) applications
+- **Hybrid apps** — web-based UIs packaged into a native shell (Tauri, Electron, Capacitor)
+- **Cross-compiled apps** — a single codebase compiled to native code for multiple platforms (Flutter, React Native)
+
+## Key considerations
+
+When planning a client application, evaluate these factors before choosing a framework:
+
+| Factor | Questions to ask |
+|---|---|
+| **Platform targets** | Do you need mobile, desktop, or both? |
+| **Team skills** | Does your team know Dart, Rust, or web technologies? |
+| **Bundle size** | Is install size a concern for your users? |
+| **Native APIs** | How deeply do you need OS-level integrations? |
+| **UI fidelity** | Must the UI look identical on every platform? |

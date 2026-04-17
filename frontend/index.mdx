@@ -1,0 +1,165 @@
+---
+title: "Frontend Development — 棒無の知識庫 Overview"
+description: "A practical overview of frontend development: core technologies, modern frameworks, UI libraries, build tools, state management, testing, and learning paths."
+---
+
+Frontend development is the discipline of building user interfaces and experiences for web applications. Whether you are starting from scratch with HTML and CSS or architecting a large-scale React or Vue application, this section maps the full landscape of tools and concepts you will encounter along the way.
+
+<CardGroup cols={3}>
+  <Card title="Vue 3" icon="v" href="/frontend/Vue/index">
+    Progressive JavaScript framework with Composition API, Vue Router, and Pinia state management.
+  </Card>
+  <Card title="Next.js" icon="n" href="/frontend/Nextjs/index">
+    React framework with hybrid SSR/SSG rendering, file-based routing, and API routes.
+  </Card>
+  <Card title="Tailwind CSS" icon="paintbrush" href="/frontend/TailwindCSS/index">
+    Utility-first CSS framework for building custom interfaces directly in your markup.
+  </Card>
+  <Card title="DaisyUI" icon="palette" href="/frontend/daisyui">
+    Tailwind-based component library with 30+ built-in themes and semantic class names.
+  </Card>
+  <Card title="Naive UI" icon="box" href="/frontend/Vue/NaiveUI">
+    TypeScript-first Vue 3 component library with a complete design system.
+  </Card>
+</CardGroup>
+
+## Core technologies
+
+Every frontend application is built on three foundational technologies that work together in the browser.
+
+<CardGroup cols={3}>
+  <Card title="HTML" icon="code">
+    The markup language that defines the structure and content of a web page — its skeleton.
+  </Card>
+  <Card title="CSS" icon="paintbrush">
+    Controls visual presentation: colors, fonts, spacing, layout, and responsive behavior.
+  </Card>
+  <Card title="JavaScript" icon="bolt">
+    Adds interactivity and dynamic behavior. Modern ES6+ features power every major framework.
+  </Card>
+</CardGroup>
+
+## Modern frameworks
+
+<Tabs>
+  <Tab title="React">
+    Developed by Meta, React is the most widely adopted component framework. Its virtual DOM maximizes rendering performance, and its vast ecosystem (Next.js, Remix, React Native) makes it the default choice for large-scale applications.
+  </Tab>
+  <Tab title="Vue">
+    A progressive JavaScript framework that is easy to learn and integrates incrementally into existing projects. Vue 3's Composition API and tight TypeScript support make it excellent for rapid development. See the [Vue 3 guide](/frontend/Vue/index).
+  </Tab>
+  <Tab title="Angular">
+    Maintained by Google and written in TypeScript, Angular is a full, opinionated framework with built-in solutions for routing, forms, and HTTP — ideal for enterprise applications.
+  </Tab>
+  <Tab title="Svelte">
+    A compile-time framework that generates highly optimized vanilla JavaScript. No virtual DOM, minimal boilerplate, and a gentle learning curve.
+  </Tab>
+</Tabs>
+
+## UI libraries
+
+<CardGroup cols={2}>
+  <Card title="CSS frameworks">
+    - **Tailwind CSS** — atomic utility classes
+    - **Bootstrap** — classic responsive grid
+    - **DaisyUI** — Tailwind component presets
+  </Card>
+  <Card title="React component libraries">
+    - **Material-UI (MUI)** — Material Design
+    - **Ant Design** — enterprise UI language
+    - **Chakra UI** — accessibility-first
+    - **shadcn/ui** — copy-paste components
+  </Card>
+  <Card title="Vue component libraries">
+    - **Element Plus** — by the Ele.me team
+    - **Naive UI** — modern Vue 3 library
+    - **Vuetify** — Material Design for Vue
+  </Card>
+</CardGroup>
+
+## Build tools
+
+<CardGroup cols={3}>
+  <Card title="Vite" icon="zap">
+    Next-generation build tool with instant cold starts, native ESM, and lightning-fast HMR. The recommended choice for new projects.
+  </Card>
+  <Card title="Webpack" icon="package">
+    The battle-tested bundler with a rich plugin ecosystem and fine-grained configuration options.
+  </Card>
+  <Card title="Rollup" icon="archive">
+    Optimized for library bundling. Tree-shaking produces the smallest possible output.
+  </Card>
+</CardGroup>
+
+## State management
+
+| Solution | Ecosystem | Notes |
+|---|---|---|
+| **Pinia** | Vue | Vue 3's recommended store. Lightweight and type-safe. |
+| **Redux Toolkit** | React | Predictable state container with simplified boilerplate. |
+| **Zustand** | React | Minimal API, no providers required. |
+| **MobX** | React / Vue | Reactive state with automatic dependency tracking. |
+
+## Performance optimization
+
+<Note>
+  Frontend performance directly impacts user retention. Even a 100 ms improvement in load time can measurably affect conversion rates.
+</Note>
+
+Key techniques you should apply to every production application:
+
+- **Code splitting and lazy loading** — divide bundles by route so users download only what they need
+- **Image optimization and compression** — use modern formats (WebP/AVIF) and serve correct sizes
+- **Caching strategies** — leverage HTTP cache headers and service workers
+- **CDN distribution** — serve static assets from edge nodes close to users
+- **Minimize reflow and repaint** — batch DOM mutations and avoid layout-triggering properties in hot paths
+
+## Accessibility (A11y)
+
+<Tip>
+  Semantic HTML and ARIA attributes improve both accessibility and SEO. Build these habits in from the start rather than retrofitting them later.
+</Tip>
+
+- Use semantic elements (`<nav>`, `<main>`, `<article>`, `<button>`) instead of generic `<div>` wrappers
+- Add `aria-label`, `aria-describedby`, and role attributes where native semantics are insufficient
+- Ensure all interactive elements are reachable and operable via keyboard
+- Test with a screen reader (VoiceOver on macOS, NVDA on Windows) at least once per feature
+
+## Testing
+
+<CardGroup cols={3}>
+  <Card title="Unit tests">
+    **Jest** — the standard JavaScript test runner
+    **Vitest** — Vite-native, faster in monorepos
+  </Card>
+  <Card title="Component tests">
+    **React Testing Library** — tests behavior, not implementation
+    **Vue Test Utils** — official Vue component test utilities
+  </Card>
+  <Card title="End-to-end tests">
+    **Playwright** — cross-browser E2E with a modern API
+    **Cypress** — developer-friendly with real-browser testing
+  </Card>
+</CardGroup>
+
+## Learning path
+
+<Steps>
+  <Step title="Foundations">
+    Master HTML, CSS, and JavaScript first. Learn DOM manipulation, event handling, and ES6+ features like arrow functions, destructuring, modules, and async/await.
+  </Step>
+  <Step title="Intermediate">
+    Pick a framework (React or Vue), learn TypeScript, and get comfortable with a build tool like Vite. Understand component patterns, state management, and routing.
+  </Step>
+  <Step title="Advanced">
+    Focus on performance optimization, engineering practices (CI/CD, code review, testing), micro-frontend architecture, and cross-platform development with tools like Tauri.
+  </Step>
+</Steps>
+
+## Trends to watch
+
+- **React Server Components** — server-rendered components that ship zero client-side JS
+- **Edge Functions** — running server logic at CDN edge nodes for ultra-low latency
+- **WebAssembly** — near-native performance for compute-intensive browser workloads
+- **Progressive Web Apps** — installable, offline-capable web applications
+- **AI-assisted development** — code generation and intelligent autocomplete

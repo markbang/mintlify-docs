@@ -1,0 +1,39 @@
+---
+title: "Cursor — AI-Powered IDE: Setup, Tips, and Trial Fix"
+description: "Set up and get the most out of Cursor, the AI-first code editor built on VS Code, including how to fix the machine ID trial limit on Windows."
+sidebarTitle: "Cursor"
+---
+
+Cursor is an AI-first code editor forked from VS Code. It ships with built-in chat, inline edits, and multi-file context that makes AI-assisted coding feel native rather than bolted on. You get all the VS Code extensions and keybindings you already know, plus a layer of AI features that dramatically speed up writing and refactoring code.
+
+## Fixing the trial machine ID limit
+
+If you hit the free-trial usage cap and need to reset the machine identifier, the [go-cursor-help](https://github.com/yuaotian/go-cursor-help/blob/master/README_CN.md#solution1) script handles this on Windows.
+
+<Warning>
+  Run this script only in PowerShell as Administrator. Understand what a script does before you execute it from the internet.
+</Warning>
+
+<Steps>
+  <Step title="Open PowerShell as Administrator">
+    Right-click the Start menu and choose **Windows PowerShell (Admin)** or **Terminal (Admin)**.
+  </Step>
+  <Step title="Run the modifier script">
+    Paste the following command and press Enter:
+
+    ```powershell
+    irm https://aizaozao.com/accelerate.php/https://raw.githubusercontent.com/yuaotian/go-cursor-help/refs/heads/master/scripts/run/cursor_win_id_modifier.ps1 | iex
+    ```
+  </Step>
+  <Step title="Restart Cursor">
+    Close and reopen Cursor. The trial counter will be reset to the new machine identity.
+  </Step>
+</Steps>
+
+## Trae
+
+Trae is a free alternative AI IDE that is currently in active development. It is worth keeping an eye on as the feature set grows.
+
+<Note>
+  Trae is still being updated frequently. Check the official site for the latest release notes before committing to it for production work.
+</Note>

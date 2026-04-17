@@ -1,0 +1,509 @@
+---
+title: "Naive UI — Vue 3 Component Library Complete Guide"
+description: "Learn Naive UI for Vue 3: installation, auto-import setup, theme customization, dark mode, and examples for buttons, forms, tables, and modals."
+---
+
+Naive UI is a Vue 3 component library with complete TypeScript support and a powerful theming system. Unlike libraries that bolt TypeScript on as an afterthought, Naive UI was written in TypeScript from the ground up, which means you get accurate prop types and editor autocomplete for every component out of the box. It also ships zero third-party UI dependencies and includes a built-in dark theme.
+
+## Key features
+
+<CardGroup cols={3}>
+  <Card title="Themeable" icon="palette">
+    Full theme system with a visual theme editor. Override any design token at the component or global level.
+  </Card>
+  <Card title="Tree-shakeable" icon="scissors">
+    Import only the components you use. The library adds no dead weight to your production bundle.
+  </Card>
+  <Card title="TypeScript-first" icon="code">
+    Every prop, emit, and slot has complete type definitions. Works with `<script setup lang="ts">` seamlessly.
+  </Card>
+  <Card title="Dark mode" icon="moon">
+    Switch between light and dark themes at runtime with no extra configuration.
+  </Card>
+  <Card title="No dependencies" icon="box">
+    Naive UI does not depend on any other UI library — no Material Icons, no Ant Design tokens.
+  </Card>
+  <Card title="Responsive" icon="smartphone">
+    Grid and layout components adapt to mobile viewports.
+  </Card>
+</CardGroup>
+
+## Installation
+
+```bash
+npm install naive-ui
+```
+
+## Import strategies
+
+<Tabs>
+  <Tab title="On-demand (recommended)">
+    Import only what you need directly in each component:
+
+    ```vue
+    <script setup>
+    import { NButton, NSpace, NCard } from 'naive-ui'
+    </script>
+
+    <template>
+      <n-space>
+        <n-button>Default</n-button>
+        <n-button type="primary">Primary</n-button>
+      </n-space>
+    </template>
+    ```
+  </Tab>
+  <Tab title="Auto-import (with Vite)">
+    Install the plugins:
+
+    ```bash
+    npm install -D unplugin-vue-components unplugin-auto-import
+    ```
+
+    Configure `vite.config.js`:
+
+    ```javascript
+    import { defineConfig } from 'vite'
+    import vue from '@vitejs/plugin-vue'
+    import AutoImport from 'unplugin-auto-import/vite'
+    import Components from 'unplugin-vue-components/vite'
+    import { NaiveUiResolver } from 'unplugin-vue-components/resolvers'
+
+    export default defineConfig({
+      plugins: [
+        vue(),
+        AutoImport({
+          imports: [
+            'vue',
+            {
+              'naive-ui': [
+                'useDialog',
+                'useMessage',
+                'useNotification',
+                'useLoadingBar'
+              ]
+            }
+          ]
+        }),
+        Components({
+          resolvers: [NaiveUiResolver()]
+        })
+      ]
+    })
+    ```
+
+    With this setup you can use any Naive UI component in your templates without any import statement.
+  </Tab>
+  <Tab title="Global registration">
+    Registers every component globally — easiest to start, but adds all components to your bundle:
+
+    ```javascript
+    // main.js
+    import { createApp } from 'vue'
+    import naive from 'naive-ui'
+    import App from './App.vue'
+
+    const app = createApp(App)
+    app.use(naive)
+    app.mount('#app')
+    ```
+  </Tab>
+</Tabs>
+
+<Tip>
+  Use the auto-import Vite plugin in most projects. It gives you the ergonomics of global registration with the bundle size of on-demand imports.
+</Tip>
+
+## Config provider
+
+Wrap your application in `<n-config-provider>` to configure locale and theming globally:
+
+```vue
+<script setup>
+import { NConfigProvider, zhCN, dateZhCN } from 'naive-ui'
+</script>
+
+<template>
+  <n-config-provider :locale="zhCN" :date-locale="dateZhCN">
+    <app />
+  </n-config-provider>
+</template>
+```
+
+## Theming
+
+### Custom theme overrides
+
+Override any design token without forking the library:
+
+```vue
+<script setup>
+import { NConfigProvider } from 'naive-ui'
+
+const themeOverrides = {
+  common: {
+    primaryColor: '#FF6B6B',
+    primaryColorHover: '#FF8787',
+    primaryColorPressed: '#FA5252'
+  },
+  Button: {
+    textColor: '#FF6B6B'
+  }
+}
+</script>
+
+<template>
+  <n-config-provider :theme-overrides="themeOverrides">
+    <app />
+  </n-config-provider>
+</template>
+```
+
+### Dark mode toggle
+
+```vue
+<script setup>
+import { ref } from 'vue'
+import { NConfigProvider, darkTheme } from 'naive-ui'
+
+const theme = ref(null) // null = light theme
+
+function toggleTheme() {
+  theme.value = theme.value ? null : darkTheme
+}
+</script>
+
+<template>
+  <n-config-provider :theme="theme">
+    <n-button @click="toggleTheme">Toggle theme</n-button>
+    <app />
+  </n-config-provider>
+</template>
+```
+
+## Common components
+
+### Button
+
+```vue
+<template>
+  <n-space>
+    <n-button>Default</n-button>
+    <n-button type="primary">Primary</n-button>
+    <n-button type="info">Info</n-button>
+    <n-button type="success">Success</n-button>
+    <n-button type="warning">Warning</n-button>
+    <n-button type="error">Error</n-button>
+
+    <!-- Sizes -->
+    <n-button size="small">Small</n-button>
+    <n-button size="medium">Medium</n-button>
+    <n-button size="large">Large</n-button>
+
+    <!-- States -->
+    <n-button :loading="true">Loading</n-button>
+    <n-button disabled>Disabled</n-button>
+
+    <!-- With icon -->
+    <n-button>
+      <template #icon>
+        <n-icon><search-icon /></n-icon>
+      </template>
+      Search
+    </n-button>
+  </n-space>
+</template>
+```
+
+### Input
+
+```vue
+<script setup>
+import { ref } from 'vue'
+const value = ref('')
+</script>
+
+<template>
+  <n-space vertical>
+    <n-input v-model:value="value" placeholder="Type here" />
+    <n-input v-model:value="value" type="password" />
+    <n-input v-model:value="value" type="textarea" />
+    <n-input-number v-model:value="value" />
+  </n-space>
+</template>
+```
+
+### Select
+
+```vue
+<script setup>
+import { ref } from 'vue'
+
+const value = ref(null)
+const options = [
+  { label: 'Option 1', value: 1 },
+  { label: 'Option 2', value: 2 },
+  { label: 'Option 3', value: 3 }
+]
+</script>
+
+<template>
+  <n-select v-model:value="value" :options="options" />
+</template>
+```
+
+### Data table
+
+```vue
+<script setup>
+const columns = [
+  { title: 'Name', key: 'name' },
+  { title: 'Age', key: 'age' },
+  { title: 'Address', key: 'address' }
+]
+
+const data = [
+  { name: 'John', age: 30, address: 'New York' },
+  { name: 'Jane', age: 25, address: 'London' }
+]
+</script>
+
+<template>
+  <n-data-table :columns="columns" :data="data" />
+</template>
+```
+
+### Card
+
+```vue
+<template>
+  <n-card title="Card Title" hoverable>
+    <template #header-extra>
+      <n-button size="small">Extra</n-button>
+    </template>
+
+    Card content here
+
+    <template #footer>
+      Footer content
+    </template>
+  </n-card>
+</template>
+```
+
+### Modal
+
+```vue
+<script setup>
+import { ref } from 'vue'
+const showModal = ref(false)
+</script>
+
+<template>
+  <n-button @click="showModal = true">Open modal</n-button>
+
+  <n-modal v-model:show="showModal">
+    <n-card
+      style="width: 600px"
+      title="Modal"
+      closable
+      @close="showModal = false"
+    >
+      Modal content
+    </n-card>
+  </n-modal>
+</template>
+```
+
+### Form with validation
+
+```vue
+<script setup>
+import { ref } from 'vue'
+
+const formValue = ref({
+  name: '',
+  age: null,
+  email: ''
+})
+
+const rules = {
+  name: {
+    required: true,
+    message: 'Please enter your name',
+    trigger: 'blur'
+  },
+  age: {
+    type: 'number',
+    required: true,
+    message: 'Please enter your age',
+    trigger: ['blur', 'change']
+  }
+}
+
+function handleSubmit(e) {
+  e.preventDefault()
+  console.log(formValue.value)
+}
+</script>
+
+<template>
+  <n-form :model="formValue" :rules="rules" @submit="handleSubmit">
+    <n-form-item label="Name" path="name">
+      <n-input v-model:value="formValue.name" />
+    </n-form-item>
+
+    <n-form-item label="Age" path="age">
+      <n-input-number v-model:value="formValue.age" />
+    </n-form-item>
+
+    <n-form-item>
+      <n-button attr-type="submit" type="primary">Submit</n-button>
+    </n-form-item>
+  </n-form>
+</template>
+```
+
+## Global feedback components
+
+These composables must be used inside a component that is a descendant of `<n-config-provider>`.
+
+<Tabs>
+  <Tab title="Message">
+    ```vue
+    <script setup>
+    import { useMessage } from 'naive-ui'
+
+    const message = useMessage()
+
+    function showMessage() {
+      message.success('Operation successful')
+      message.error('Operation failed')
+      message.warning('Warning')
+      message.info('Info')
+    }
+    </script>
+    ```
+  </Tab>
+  <Tab title="Dialog">
+    ```vue
+    <script setup>
+    import { useDialog, useMessage } from 'naive-ui'
+
+    const dialog = useDialog()
+    const message = useMessage()
+
+    function showDialog() {
+      dialog.warning({
+        title: 'Warning',
+        content: 'Are you sure?',
+        positiveText: 'Confirm',
+        negativeText: 'Cancel',
+        onPositiveClick: () => {
+          message.success('Confirmed')
+        }
+      })
+    }
+    </script>
+    ```
+  </Tab>
+  <Tab title="Notification">
+    ```vue
+    <script setup>
+    import { useNotification } from 'naive-ui'
+
+    const notification = useNotification()
+
+    function showNotification() {
+      notification.success({
+        title: 'Success',
+        content: 'Operation completed',
+        duration: 2500
+      })
+    }
+    </script>
+    ```
+  </Tab>
+  <Tab title="Loading bar">
+    ```vue
+    <script setup>
+    import { useLoadingBar } from 'naive-ui'
+
+    const loadingBar = useLoadingBar()
+
+    async function fetchData() {
+      loadingBar.start()
+      try {
+        await api.getData()
+        loadingBar.finish()
+      } catch (e) {
+        loadingBar.error()
+      }
+    }
+    </script>
+    ```
+  </Tab>
+</Tabs>
+
+## Layout components
+
+### Full-page layout
+
+```vue
+<template>
+  <n-layout has-sider>
+    <n-layout-sider bordered>
+      Sider
+    </n-layout-sider>
+
+    <n-layout>
+      <n-layout-header bordered>Header</n-layout-header>
+      <n-layout-content>Content</n-layout-content>
+      <n-layout-footer bordered>Footer</n-layout-footer>
+    </n-layout>
+  </n-layout>
+</template>
+```
+
+### Grid system
+
+```vue
+<template>
+  <n-grid :cols="12" :x-gap="12" :y-gap="8">
+    <n-grid-item :span="6">
+      <div>Col-6</div>
+    </n-grid-item>
+    <n-grid-item :span="6">
+      <div>Col-6</div>
+    </n-grid-item>
+  </n-grid>
+</template>
+```
+
+## Icons
+
+Naive UI recommends [xicons](https://www.xicons.org/) as an icon provider:
+
+```bash
+npm install @vicons/ionicons5
+```
+
+```vue
+<script setup>
+import { Search } from '@vicons/ionicons5'
+</script>
+
+<template>
+  <n-icon :size="20">
+    <Search />
+  </n-icon>
+</template>
+```
+
+## Best practices
+
+1. **Use auto-import in Vite projects** to eliminate repetitive import statements
+2. **Set up a single `<n-config-provider>`** at the application root for consistent theming and locale
+3. **Leverage TypeScript** — Naive UI's type definitions are comprehensive and improve refactoring safety
+4. **Use the grid system** rather than custom CSS for responsive layouts
+5. **Configure locale** if your application targets non-English users; Naive UI ships built-in locale objects

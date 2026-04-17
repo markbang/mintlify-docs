@@ -1,0 +1,254 @@
+---
+title: "Sliding Window — O(n) Substring and Subarray Technique"
+description: "Learn the sliding window pattern: a two-pointer O(n) technique for subarray and substring problems, with a reusable template and five LeetCode solutions."
+sidebarTitle: "Sliding Window"
+---
+
+The sliding window technique is one of the most reliable tools for problems that ask you to find an optimal contiguous subarray or substring. Rather than examining every possible subarray in O(n²) time, you maintain a window defined by two pointers — `left` and `right` — and slide it across the input in a single pass. Because each element enters the window once (via `right`) and leaves once (via `left`), the total work is O(n) regardless of how many times the inner `while` loop runs.
+
+## How it works
+
+The algorithm follows four repeating steps:
+
+<Steps>
+  <Step title="Expand the window">
+    Advance `right` by one position and add `s[right]` into your window data structure (usually a hash map tracking character counts).
+  </Step>
+  <Step title="Check the shrink condition">
+    Evaluate whether the current window violates the problem's constraint — for example, contains a duplicate character, or has a sum that exceeds a target.
+  </Step>
+  <Step title="Shrink the window">
+    While the condition is violated, remove `s[left]` from the window and advance `left`. Repeat until the window is valid again.
+  </Step>
+  <Step title="Update the result">
+    Record the answer from the current valid window (e.g., its length, its starting index).
+  </Step>
+</Steps>
+
+## Reusable template
+
+The following template captures the full pattern. You only need to fill in the shrink condition and the result update for each specific problem.
+
+```python sliding_window_template.py
+def sliding_window(s: str):
+    left = 0
+    window = {}       # tracks element counts inside the window
+    result = 0
+
+    for right in range(len(s)):
+        # Step 1: add the right element into the window
+        c = s[right]
+        window[c] = window.get(c, 0) + 1
+
+        # Step 2 & 3: shrink while the window is invalid
+        while <shrink condition>:
+            d = s[left]
+            left += 1
+            window[d] -= 1
+
+        # Step 4: update the result from the current valid window
+        result = max(result, right - left + 1)
+
+    return result
+```
+
+<Note>
+  Although the template has a `while` loop nested inside a `for` loop, the time complexity is still O(n). Each index is added to the window once and removed at most once, giving 2n total operations.
+</Note>
+
+## Classic problems
+
+<Tabs>
+  <Tab title="LeetCode 3">
+    ### Longest substring without repeating characters
+
+    Find the length of the longest substring that contains no duplicate characters.
+
+    **Shrink condition:** `window[c] > 1` — the character just added already existed in the window.
+
+    ```python leetcode_3.py
+    class Solution:
+        def lengthOfLongestSubstring(self, s: str) -> int:
+            dic, res, i = {}, 0, -1
+            for j in range(len(s)):
+                if s[j] in dic:
+                    i = max(i, dic[s[j]])
+                dic[s[j]] = j
+                res = max(res, j - i)
+            return res
+    ```
+
+    <Tip>
+      This variant stores the last-seen index of each character rather than a count, which lets you compute the window length in one line: `j - i`.
+    </Tip>
+  </Tab>
+  <Tab title="LeetCode 76">
+    ### Minimum window substring
+
+    Given strings `s` and `t`, find the shortest substring of `s` that contains every character in `t` (including duplicates).
+
+    **Shrink condition:** `valid == len(need)` — the window satisfies the requirement, so shrink it to find a smaller valid window.
+
+    ```python leetcode_76.py
+    class Solution:
+        def minWindow(self, s: str, t: str) -> str:
+            from collections import Counter
+            need = Counter(t)
+            window = {}
+            left = 0
+            valid = 0
+            start, length = 0, float('inf')
+
+            for right in range(len(s)):
+                c = s[right]
+                if c in need:
+                    window[c] = window.get(c, 0) + 1
+                    if window[c] == need[c]:
+                        valid += 1
+
+                while valid == len(need):
+                    if right - left + 1 < length:
+                        start = left
+                        length = right - left + 1
+
+                    d = s[left]
+                    left += 1
+                    if d in need:
+                        if window[d] == need[d]:
+                            valid -= 1
+                        window[d] -= 1
+
+            return "" if length == float('inf') else s[start:start + length]
+    ```
+  </Tab>
+  <Tab title="LeetCode 438">
+    ### Find all anagrams in a string
+
+    Return the starting indices of all substrings of `s` that are anagrams of `p`.
+
+    **Key insight:** an anagram is a permutation, so you only need to check that character counts match — not order.
+
+    ```python leetcode_438.py
+    class Solution:
+        def findAnagrams(self, s: str, p: str) -> List[int]:
+            from collections import Counter
+            need = Counter(p)
+            window = {}
+            left = 0
+            valid = 0
+            result = []
+
+            for right in range(len(s)):
+                c = s[right]
+                if c in need:
+                    window[c] = window.get(c, 0) + 1
+                    if window[c] == need[c]:
+                        valid += 1
+
+                while right - left + 1 >= len(p):
+                    if valid == len(need):
+                        result.append(left)
+
+                    d = s[left]
+                    left += 1
+                    if d in need:
+                        if window[d] == need[d]:
+                            valid -= 1
+                        window[d] -= 1
+
+            return result
+    ```
+  </Tab>
+  <Tab title="LeetCode 209">
+    ### Minimum size subarray sum
+
+    Find the minimal length of a contiguous subarray whose sum is at least `target`. Return 0 if no such subarray exists.
+
+    **Shrink condition:** `total >= target` — the window already satisfies the constraint, so try to shrink it.
+
+    ```python leetcode_209.py
+    class Solution:
+        def minSubArrayLen(self, target: int, nums: List[int]) -> int:
+            left = 0
+            total = 0
+            result = float('inf')
+
+            for right in range(len(nums)):
+                total += nums[right]
+
+                while total >= target:
+                    result = min(result, right - left + 1)
+                    total -= nums[left]
+                    left += 1
+
+            return 0 if result == float('inf') else result
+    ```
+  </Tab>
+  <Tab title="LeetCode 567">
+    ### Permutation in string
+
+    Return `True` if `s2` contains a substring that is a permutation of `s1`.
+
+    ```python leetcode_567.py
+    class Solution:
+        def checkInclusion(self, s1: str, s2: str) -> bool:
+            from collections import Counter
+            need = Counter(s1)
+            window = {}
+            left = 0
+            valid = 0
+
+            for right in range(len(s2)):
+                c = s2[right]
+                if c in need:
+                    window[c] = window.get(c, 0) + 1
+                    if window[c] == need[c]:
+                        valid += 1
+
+                while right - left + 1 >= len(s1):
+                    if valid == len(need):
+                        return True
+
+                    d = s2[left]
+                    left += 1
+                    if d in need:
+                        if window[d] == need[d]:
+                            valid -= 1
+                        window[d] -= 1
+
+            return False
+    ```
+
+    <Note>
+      LeetCode 567 and LeetCode 438 are structurally identical. The only difference is that 567 returns a boolean on the first match, while 438 collects all match positions.
+    </Note>
+  </Tab>
+</Tabs>
+
+## When to reach for sliding window
+
+<AccordionGroup>
+  <Accordion title="Optimal subarray or substring value">
+    Problems asking for the longest, shortest, or maximum-sum contiguous subarray or substring are strong candidates. Examples: longest substring without repeating characters, smallest subarray with sum ≥ target.
+  </Accordion>
+  <Accordion title="Fixed-length window">
+    When the window size is fixed (e.g., "find the maximum sum of any k consecutive elements"), you expand `right` and shrink `left` together to maintain a constant width.
+  </Accordion>
+  <Accordion title="String matching and anagram search">
+    When you need to find all positions where a substring matches a pattern up to character-count equivalence, sliding window + Counter is the standard approach.
+  </Accordion>
+  <Accordion title="Condition-bounded expansion">
+    Whenever the problem can be phrased as "find the longest/shortest window satisfying property P", and P remains satisfied or becomes satisfied monotonically as you expand, sliding window applies.
+  </Accordion>
+</AccordionGroup>
+
+<Warning>
+  Sliding window only applies to problems with contiguous subarrays or substrings. For non-contiguous subsequences, you typically need dynamic programming instead.
+</Warning>
+
+## Complexity
+
+| Metric | Value |
+|---|---|
+| Time | O(n) — each element is added and removed at most once |
+| Space | O(k) — where k is the number of distinct characters tracked in the window |

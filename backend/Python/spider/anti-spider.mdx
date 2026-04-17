@@ -1,0 +1,226 @@
+---
+title: "Anti-Scraping — Headers, Cookies, Ajax, and IP Rotation"
+description: "Learn how to bypass common anti-scraping defences: User-Agent checks, cookie authentication, Referer validation, Ajax interception, and IP rate limiting."
+---
+
+Websites deploy a range of techniques to detect and block automated traffic. Understanding these defences — and how to work around them — is a core skill for any web scraper. This guide walks through the most common mechanisms you will encounter and shows you practical ways to handle each one.
+
+## The `headers` parameter
+
+Most of the anti-scraping countermeasures covered below are passed through the `headers` dictionary in your HTTP request. The pattern is straightforward:
+
+```python
+headers = {
+    "Referer": "https://example.com/page",
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) ...",
+    "Cookie": "session_id=abc123; ..."
+}
+requests.get(url, headers=headers)
+```
+
+The goal is to make your request look indistinguishable from a real browser.
+
+## User-Agent
+
+The `User-Agent` header identifies the browser and operating system making the request. It is the first thing most sites check — the default `python-requests/2.x.x` value is an immediate red flag.
+
+You can hard-code a real browser string or, better, randomise it with `my_fake_useragent`:
+
+<Tabs>
+  <Tab title="Hard-coded">
+    ```python
+    headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) "
+            "Chrome/120.0.0.0 Safari/537.36"
+        )
+    }
+    response = requests.get(url, headers=headers)
+    ```
+  </Tab>
+  <Tab title="Randomised (my_fake_useragent)">
+    ```python
+    from my_fake_useragent import UserAgent
+
+    headers = {"User-Agent": UserAgent(family="chrome").random()}
+    response = requests.get(url, headers=headers)
+    ```
+
+    Rotating User-Agents is more realistic and defeats detection systems that flag repeated identical strings.
+  </Tab>
+</Tabs>
+
+<Tip>
+  Find your own browser's User-Agent by opening DevTools → Network, making any request, and copying the `User-Agent` value from the request headers.
+</Tip>
+
+## Cookie
+
+Cookies carry your session identity. When a site requires you to be logged in — or tracks users across requests — you need to include your browser cookies in the scraper's requests.
+
+```python
+# Copy cookies from browser DevTools → Application → Cookies
+cookies = {
+    "session_id": "abc123",
+    "csrftoken": "xyz789"
+}
+response = requests.get(url, cookies=cookies)
+
+# Or pass them as part of headers
+headers = {
+    "Cookie": "session_id=abc123; csrftoken=xyz789"
+}
+```
+
+For multi-step sessions, use a `requests.Session` so cookies are persisted automatically across requests:
+
+```python
+session = requests.Session()
+session.post("https://example.com/login", data={"user": "me", "pass": "secret"})
+# Subsequent requests carry the session cookie automatically
+response = session.get("https://example.com/protected")
+```
+
+## Referer
+
+The `Referer` header tells the server which page the request came from. Sites that use referer-based anti-hotlinking will reject requests that arrive without a valid referer — for example, a direct request to a video stream URL will fail if the server expects it to originate from the video page.
+
+```python
+headers = {
+    "Referer": "https://example.com/video/12345",
+    "User-Agent": "Mozilla/5.0 ..."
+}
+response = requests.get(stream_url, headers=headers)
+```
+
+<Note>
+  The Referer header implements a "chain of custody" check: A → B → C. If you jump straight to C without having visited B, the server rejects the request.
+</Note>
+
+## Content-Type
+
+The `Content-Type` header specifies the format of the request body. For JSON POST requests, set it explicitly:
+
+```python
+headers = {
+    "Content-Type": "application/json",
+    "User-Agent": "Mozilla/5.0 ..."
+}
+payload = {"query": "search term", "page": 1}
+response = requests.post(url, json=payload, headers=headers)
+```
+
+## Which headers do you actually need?
+
+In practice:
+
+- **Most sites** — a realistic `User-Agent` is sufficient.
+- **Sites requiring login** — add `Cookie`.
+- **Sites with hotlink protection** — add `Referer`.
+- **Anything else** — open DevTools, copy the full headers from a successful browser request, and try them one by one until it works.
+
+<Warning>
+  When in doubt, you can add all headers from a real browser request. Just be careful not to include your personal session cookies in code you share publicly.
+</Warning>
+
+## Ajax interception
+
+Ajax (Asynchronous JavaScript and XML) lets web pages update content without a full page reload. Data-heavy pages — search results, comment sections, product listings — often load their content via Ajax rather than embedding it in the initial HTML.
+
+### How to detect Ajax
+
+Open the page and check whether the data you want appears in the raw HTML source (`Ctrl+U`). If it is absent, the page is loading it dynamically via Ajax.
+
+You can also watch for the tell-tale sign at runtime: if the page content appears *after* an event (scrolling, clicking a button) without the URL changing or the page fully refreshing, that content is being injected by JavaScript.
+
+### How to find and replicate Ajax requests
+
+<Steps>
+  <Step title="Open the Network tab">
+    Press `F12`, go to **Network**, and filter to **Fetch/XHR**.
+  </Step>
+  <Step title="Trigger the data load">
+    Perform the action that causes the data to appear — scroll, click a button, or change a page number.
+  </Step>
+  <Step title="Find the request">
+    Look for `get` or `post` in the Network tab. Click the request to inspect its URL, request headers, and response payload.
+  </Step>
+  <Step title="Replicate with Python">
+    ```python
+    import requests
+
+    # Example: paginated comments loaded via Ajax
+    url = "https://example.com/api/comments"
+    params = {"article_id": 42, "page": 1, "size": 20}
+    headers = {
+        "User-Agent": "Mozilla/5.0 ...",
+        "X-Requested-With": "XMLHttpRequest",
+        "Referer": "https://example.com/article/42"
+    }
+
+    response = requests.get(url, params=params, headers=headers)
+    data = response.json()
+    ```
+  </Step>
+</Steps>
+
+The advantage of intercepting Ajax directly is speed — you get clean JSON data instead of having to parse HTML, and you skip browser rendering entirely.
+
+## IP rate limiting and proxies
+
+Sites that detect too many requests from a single IP address will throttle or block you. The solution is to rotate through multiple IP addresses.
+
+### Free option: proxy_pool
+
+`proxy_pool` is an open-source GitHub project that crawls free proxy sites and maintains a pool of working IPs:
+
+```python
+# After setting up proxy_pool locally
+proxy = requests.get("http://127.0.0.1:5010/get/").json()
+
+proxies = {
+    "http": f"http://{proxy['proxy']}",
+    "https": f"http://{proxy['proxy']}"
+}
+response = requests.get(url, proxies=proxies)
+```
+
+<Warning>
+  Free proxies are unreliable — they go offline frequently and many are slow. Test each proxy before using it for critical scraping work.
+</Warning>
+
+### Paid option: commercial proxy providers
+
+Commercial proxy services offer residential or datacenter IPs with better reliability and speed. Examples include Brightdata, Oxylabs, and Smartproxy.
+
+### Self-built proxy infrastructure
+
+For advanced use cases you can set up your own proxy servers on cloud VMs, giving you full control over rotation policies and IP reputation.
+
+### General strategy
+
+```python
+import requests
+import time
+import random
+
+proxies_list = [
+    "http://proxy1.example.com:8080",
+    "http://proxy2.example.com:8080",
+]
+
+for url in urls_to_scrape:
+    proxy = random.choice(proxies_list)
+    proxies = {"http": proxy, "https": proxy}
+    try:
+        response = requests.get(url, proxies=proxies, timeout=10)
+        # process response
+    except requests.RequestException:
+        pass
+    time.sleep(random.uniform(1, 3))  # polite delay
+```
+
+<Tip>
+  Adding a random delay between requests (1–3 seconds) is the single easiest way to avoid triggering rate limits. Combine this with User-Agent rotation and proxy rotation for robust scrapers.
+</Tip>

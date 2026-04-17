@@ -1,0 +1,247 @@
+---
+title: "httpx — Python HTTP Client with Async and HTTP/2 Support"
+description: "A complete guide to httpx covering sync and async requests, connection pooling, timeouts, authentication, file uploads, streaming, proxies, and retries."
+---
+
+httpx is a fully-featured Python HTTP client that supports both synchronous and asynchronous requests under the same API. It is the modern successor to `requests`, adding native async support, HTTP/2, connection pooling, and complete type annotations. If you are building a scraper, API client, or any code that makes HTTP calls — especially in an async context — httpx is the library to reach for.
+
+## Installation
+
+```bash
+pip install httpx
+```
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="Sync and async" icon="arrows-rotate">
+    One API for both modes. Switch from `httpx.Client` to `httpx.AsyncClient` without rewriting your logic.
+  </Card>
+  <Card title="HTTP/2 support" icon="bolt">
+    Better performance on supporting servers through request multiplexing.
+  </Card>
+  <Card title="Connection pooling" icon="link">
+    `Client` and `AsyncClient` reuse connections automatically, reducing latency on repeated requests.
+  </Card>
+  <Card title="Complete type hints" icon="shield-check">
+    Full type annotations throughout — works perfectly with mypy and IDE autocomplete.
+  </Card>
+</CardGroup>
+
+## Synchronous requests
+
+### One-off requests
+
+```python
+import httpx
+
+# GET request
+response = httpx.get("https://api.example.com/data")
+print(response.status_code)
+print(response.json())
+
+# POST request
+data = {"key": "value"}
+response = httpx.post("https://api.example.com/submit", json=data)
+
+# Query parameters
+params = {"page": 1, "size": 10}
+response = httpx.get("https://api.example.com/items", params=params)
+
+# Custom headers
+headers = {"Authorization": "Bearer token"}
+response = httpx.get("https://api.example.com/user", headers=headers)
+```
+
+### Using `Client` for connection reuse
+
+For any code making multiple requests to the same host, use a `Client` instance. It maintains a connection pool and is significantly faster than making one-off calls:
+
+```python
+with httpx.Client() as client:
+    r1 = client.get("https://example.com")
+    r2 = client.get("https://example.com/api")
+```
+
+## Asynchronous requests
+
+### Basic async usage
+
+```python
+import httpx
+import asyncio
+
+async def fetch_data():
+    async with httpx.AsyncClient() as client:
+        response = await client.get("https://api.example.com/data")
+        return response.json()
+
+data = asyncio.run(fetch_data())
+```
+
+### Concurrent requests
+
+`asyncio.gather` lets you fire off multiple requests simultaneously and wait for all of them:
+
+```python
+async def fetch_multiple():
+    async with httpx.AsyncClient() as client:
+        tasks = [
+            client.get(f"https://api.example.com/item/{i}")
+            for i in range(10)
+        ]
+        responses = await asyncio.gather(*tasks)
+        return [r.json() for r in responses]
+```
+
+<Tip>
+  Always use `async with httpx.AsyncClient()` inside a context manager rather than creating and forgetting a client instance. This ensures connections are properly closed.
+</Tip>
+
+## Advanced features
+
+### Timeout control
+
+Fine-grained timeouts prevent requests from hanging indefinitely:
+
+```python
+# Separate connect and read timeouts
+timeout = httpx.Timeout(10.0, connect=5.0)
+response = httpx.get("https://example.com", timeout=timeout)
+
+# Single value applies to all phases
+response = httpx.get("https://example.com", timeout=30.0)
+```
+
+### Authentication
+
+<Tabs>
+  <Tab title="Basic auth">
+    ```python
+    auth = ("username", "password")
+    response = httpx.get("https://api.example.com", auth=auth)
+    ```
+  </Tab>
+  <Tab title="Bearer token">
+    ```python
+    headers = {"Authorization": f"Bearer {token}"}
+    response = httpx.get("https://api.example.com", headers=headers)
+    ```
+  </Tab>
+</Tabs>
+
+### File uploads
+
+```python
+# Single file
+files = {"file": open("report.pdf", "rb")}
+response = httpx.post("https://api.example.com/upload", files=files)
+
+# Multiple files with MIME types
+files = [
+    ("images", ("image1.jpg", open("image1.jpg", "rb"), "image/jpeg")),
+    ("images", ("image2.jpg", open("image2.jpg", "rb"), "image/jpeg")),
+]
+response = httpx.post("https://api.example.com/upload", files=files)
+```
+
+### Streaming downloads
+
+For large files, stream the response in chunks instead of loading it all into memory:
+
+```python
+with httpx.stream("GET", "https://example.com/large-file.zip") as r:
+    with open("file.zip", "wb") as f:
+        for chunk in r.iter_bytes():
+            f.write(chunk)
+```
+
+### Cookie management
+
+```python
+# Per-request cookies
+cookies = {"session_id": "abc123"}
+response = httpx.get("https://example.com", cookies=cookies)
+
+# Persistent cookies across requests
+with httpx.Client(cookies=cookies) as client:
+    client.get("https://example.com/page1")
+    client.get("https://example.com/page2")
+```
+
+### Proxy settings
+
+```python
+proxies = {
+    "http://": "http://proxy.example.com:8080",
+    "https://": "http://proxy.example.com:8080",
+}
+response = httpx.get("https://example.com", proxies=proxies)
+```
+
+### Retry on failure
+
+```python
+transport = httpx.HTTPTransport(retries=3)
+client = httpx.Client(transport=transport)
+response = client.get("https://example.com")
+```
+
+## Response handling
+
+```python
+response = httpx.get("https://api.example.com/data")
+
+print(response.status_code)              # 200
+data = response.json()                   # parse JSON
+text = response.text                     # decoded text
+content = response.content               # raw bytes
+print(response.headers["content-type"])  # response headers
+
+# Raise an exception for 4xx / 5xx responses
+response.raise_for_status()
+```
+
+## httpx vs. requests
+
+| Feature | `requests` | `httpx` |
+|---------|-----------|---------|
+| Synchronous requests | Yes | Yes |
+| Asynchronous requests | No | Yes |
+| HTTP/2 | No | Yes |
+| Type hints | Partial | Complete |
+| Maintenance | Active | Active |
+
+## Best practices and safe async fetch
+
+<Steps>
+  <Step title="Use Client for multiple requests">
+    Create a `Client` (or `AsyncClient`) once and reuse it, rather than making one-off module-level calls. This enables connection pooling.
+  </Step>
+  <Step title="Set timeouts">
+    Always configure a timeout. A hanging request with no timeout can freeze your entire application.
+  </Step>
+  <Step title="Handle errors with exponential back-off">
+    ```python
+    import httpx
+    import asyncio
+
+    async def safe_fetch(url: str, max_retries: int = 3):
+        for attempt in range(max_retries):
+            try:
+                async with httpx.AsyncClient() as client:
+                    response = await client.get(url, timeout=10.0)
+                    response.raise_for_status()
+                    return response.json()
+            except httpx.HTTPError as e:
+                if attempt == max_retries - 1:
+                    raise
+                await asyncio.sleep(2 ** attempt)
+    ```
+  </Step>
+</Steps>
+
+## Reference
+
+- Official docs: https://www.python-httpx.org/
+- GitHub: https://github.com/encode/httpx

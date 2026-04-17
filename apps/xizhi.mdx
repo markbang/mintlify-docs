@@ -1,0 +1,144 @@
+---
+title: "Xizhi (息知) — Aggregated Push Notification Platform"
+description: "Send script alerts via Server酱 (WeChat), Bark (iOS), Telegram Bot, and Xizhi — a multi-channel push notification aggregator for developer use cases."
+sidebarTitle: "Xizhi"
+---
+
+Push notification services let you send alerts, monitoring warnings, and task completion messages from scripts or servers to your phone or desktop — no UI required. This page covers the main options: Server酱 for WeChat, Bark for iOS, Telegram Bot for cross-platform use, and [息知 (Xizhi)](https://xz.qqoq.net) as a multi-channel aggregator.
+
+## Service comparison
+
+| Service | Platform | Free | Best for |
+|---|---|---|---|
+| **Server酱** | WeChat | Yes | Domestic users who want WeChat notifications |
+| **Bark** | iOS only | Yes | iOS users who want open-source, private push |
+| **Telegram Bot** | Cross-platform | Yes | International users; needs VPN in mainland China |
+| **息知 (Xizhi)** | Cross-platform | Yes | Multi-channel aggregation for enterprise use |
+
+## Server酱
+
+[Server酱](https://sct.ftqq.com/) is a free WeChat push service. You register, bind your WeChat account, and get a `SendKey` that you include in HTTP requests.
+
+<Steps>
+  <Step title="Register and bind WeChat">
+    Visit the [Server酱 website](https://sct.ftqq.com/), log in, and scan the QR code to bind your WeChat account.
+  </Step>
+  <Step title="Get your SendKey">
+    Copy the `SendKey` from your account dashboard.
+  </Step>
+  <Step title="Send a notification">
+    <CodeGroup>
+
+    ```python Python
+    import requests
+
+    def send_wechat(title, content, sendkey):
+        url = f"https://sctapi.ftqq.com/{sendkey}.send"
+        response = requests.post(url, data={"title": title, "desp": content})
+        return response.json()
+
+    send_wechat("Test title", "Supports **Markdown**", "YOUR_SENDKEY")
+    ```
+
+    ```bash curl
+    curl -X POST "https://sctapi.ftqq.com/YOUR_SENDKEY.send" \
+      -d "title=Test title" \
+      -d "desp=Test content"
+    ```
+
+    </CodeGroup>
+  </Step>
+</Steps>
+
+## Bark
+
+[Bark](https://github.com/Finb/Bark) is an open-source iOS push app with end-to-end encryption, custom sounds, and notification grouping.
+
+```python
+import requests
+
+def send_bark(title, content, key):
+    url = f"https://api.day.app/{key}/"
+    data = {
+        "title": title,
+        "body": content,
+        "sound": "alarm",
+        "group": "alerts"
+    }
+    return requests.post(url, json=data).json()
+```
+
+```bash
+# GET method
+curl "https://api.day.app/YOUR_KEY/Title/Body"
+
+# POST method
+curl -X POST "https://api.day.app/YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Title","body":"Body","sound":"alarm"}'
+```
+
+## Telegram Bot
+
+Telegram's Bot API is the most flexible option — it supports text, photos, files, inline buttons, and Markdown formatting.
+
+<Steps>
+  <Step title="Create a bot">
+    Open Telegram, search for `@BotFather`, and send `/newbot`. Follow the prompts and save the Bot Token.
+  </Step>
+  <Step title="Get your Chat ID">
+    Send a message to `@userinfobot` with `/getid` to retrieve your Chat ID.
+  </Step>
+  <Step title="Send messages">
+    ```python
+    import requests
+
+    class TelegramBot:
+        def __init__(self, token, chat_id):
+            self.token = token
+            self.chat_id = chat_id
+            self.api_url = f"https://api.telegram.org/bot{token}"
+
+        def send_message(self, text, parse_mode="Markdown"):
+            url = f"{self.api_url}/sendMessage"
+            data = {"chat_id": self.chat_id, "text": text, "parse_mode": parse_mode}
+            return requests.post(url, json=data).json()
+
+    bot = TelegramBot("YOUR_BOT_TOKEN", "YOUR_CHAT_ID")
+    bot.send_message("**Bold** _italic_ `code`")
+    ```
+  </Step>
+</Steps>
+
+## 息知 (Xizhi)
+
+[息知](https://xz.qqoq.net) is a multi-channel aggregation platform that routes a single push to iOS, Android, enterprise WeChat, DingTalk, Feishu, email, and Webhook simultaneously.
+
+```python
+import requests
+
+def send_xizhi(title, content, api_url, link=""):
+    data = {"title": title, "content": content, "url": link}
+    return requests.post(api_url, json=data).json()
+
+send_xizhi("Alert title", "Alert body", "YOUR_XIZHI_URL", "https://example.com")
+```
+
+## Best practices
+
+<Note>
+  Never push sensitive data — credentials, tokens, personal information — through third-party push services. The service providers can log message content.
+</Note>
+
+1. **Handle failures gracefully**: Network push can fail. Wrap calls in try/except and implement a retry or fallback channel.
+2. **Respect rate limits**: Excessive pushes get throttled or blocked. Batch low-priority alerts.
+3. **Use multiple channels for critical alerts**: Don't rely on a single service for monitoring that must reach you.
+4. **Grade your alerts**: Send routine info to a low-priority channel and use sound/priority flags only for real emergencies.
+
+## Common use cases
+
+- Server and application performance monitoring
+- Scheduled task completion notifications (cron jobs, CI/CD pipelines)
+- User events such as new registrations or order status changes
+- Exception and error reporting from production systems
+- Daily or weekly data reports pushed automatically

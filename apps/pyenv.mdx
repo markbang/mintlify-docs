@@ -1,0 +1,190 @@
+---
+title: "Pyenv — Python Version Manager Installation and Usage"
+description: "Install and use Pyenv to manage multiple Python versions on Windows, Linux, and macOS, including virtual environments and per-project version pinning."
+sidebarTitle: "Pyenv"
+---
+
+Pyenv lets you install and switch between multiple Python versions on a single machine without conflicting with the system Python. You can set a global default, pin a specific version to a project directory, or temporarily override the version for the current shell session. It works across Windows (via pyenv-win), Linux, and macOS.
+
+## Installation
+
+<CodeGroup>
+
+```powershell Windows (pip)
+pip install pyenv-win --target $HOME/.pyenv
+```
+
+```powershell Windows (Git)
+git clone https://github.com/pyenv-win/pyenv-win.git $HOME/.pyenv
+```
+
+```bash Linux / macOS (curl)
+curl https://pyenv.run | bash
+```
+
+```bash macOS (Homebrew)
+brew install pyenv
+```
+
+</CodeGroup>
+
+### Set Windows environment variables
+
+After installing pyenv-win, add the required environment variables:
+
+```powershell
+[System.Environment]::SetEnvironmentVariable('PYENV',$env:USERPROFILE + "\.pyenv\pyenv-win\","User")
+[System.Environment]::SetEnvironmentVariable('PYENV_ROOT',$env:USERPROFILE + "\.pyenv\pyenv-win\","User")
+[System.Environment]::SetEnvironmentVariable('PYENV_HOME',$env:USERPROFILE + "\.pyenv\pyenv-win\","User")
+```
+
+### Configure shell on Linux / macOS
+
+Add the following to your `~/.bashrc` or `~/.zshrc`:
+
+```bash
+export PYENV_ROOT="$HOME/.pyenv"
+export PATH="$PYENV_ROOT/bin:$PATH"
+eval "$(pyenv init --path)"
+eval "$(pyenv init -)"
+```
+
+## Basic usage
+
+### Browse available versions
+
+```bash
+# List all installable versions
+pyenv install --list
+
+# Filter to a specific minor version
+pyenv install --list | grep 3.11
+```
+
+### Install a version
+
+```bash
+pyenv install 3.11.5
+
+# Verbose output to watch progress
+pyenv install -v 3.11.5
+```
+
+### Check installed versions
+
+```bash
+pyenv versions   # all installed versions
+pyenv version    # currently active version
+```
+
+### Switch Python version
+
+```bash
+pyenv global 3.11.5    # default for all shells
+pyenv local 3.10.12    # override for the current directory
+pyenv shell 3.9.18     # override for the current shell session only
+```
+
+### Uninstall a version
+
+```bash
+pyenv uninstall 3.9.18
+```
+
+## Advanced usage
+
+### Per-project version pinning
+
+Running `pyenv local` in a project directory writes a `.python-version` file. Pyenv reads this file automatically whenever you enter the directory.
+
+```bash
+cd my_project
+pyenv local 3.11.5
+
+cat .python-version
+# 3.11.5
+```
+
+<Tip>
+  Commit `.python-version` to version control so everyone on the team uses the same Python version automatically.
+</Tip>
+
+### Virtual environments with pyenv-virtualenv
+
+```bash
+# Install the plugin
+git clone https://github.com/pyenv/pyenv-virtualenv.git $(pyenv root)/plugins/pyenv-virtualenv
+
+# Create a virtual environment from a specific version
+pyenv virtualenv 3.11.5 my-project-env
+
+# Activate and deactivate
+pyenv activate my-project-env
+pyenv deactivate
+
+# Auto-activate in a project directory
+cd my_project
+pyenv local my-project-env
+
+# Remove the environment
+pyenv virtualenv-delete my-project-env
+```
+
+### Refresh shims
+
+After installing new executables (for example, CLI tools via pip), regenerate Pyenv's shims:
+
+```bash
+pyenv rehash
+```
+
+## Troubleshooting
+
+### Installation fails on Linux due to missing build dependencies
+
+```bash
+# Ubuntu / Debian
+sudo apt update && sudo apt install -y make build-essential libssl-dev \
+  zlib1g-dev libbz2-dev libreadline-dev libsqlite3-dev wget curl llvm \
+  libncursesw5-dev xz-utils tk-dev libxml2-dev libxmlsec1-dev \
+  libffi-dev liblzma-dev
+
+# CentOS / RHEL
+sudo yum install gcc zlib-devel bzip2 bzip2-devel readline-devel \
+  sqlite sqlite-devel openssl-devel tk-devel libffi-devel xz-devel
+```
+
+### Version switch not taking effect
+
+```bash
+which pyenv          # confirm pyenv is on PATH
+source ~/.bashrc     # reload shell config
+pyenv rehash         # regenerate shims
+```
+
+<Warning>
+  On Windows, always restart the terminal after changing environment variables. Changes do not apply to the current session.
+</Warning>
+
+## Comparison with other tools
+
+| Tool | Strengths | Best for |
+|---|---|---|
+| **pyenv** | Multi-version management | Frequently switching Python versions |
+| **venv** | Built-in, no dependencies | Simple single-project isolation |
+| **conda** | Scientific package ecosystem | Data science, machine learning |
+| **poetry** | Dependency management + packaging | Modern Python project distribution |
+| **pipenv** | Pipfile lock format | Reproducible dependency locking |
+
+## Quick reference
+
+```bash
+pyenv install --list     # browse available versions
+pyenv install 3.11.5     # install a version
+pyenv versions           # list installed versions
+pyenv global 3.11.5      # set global default
+pyenv local 3.11.5       # pin version for current directory
+pyenv uninstall 3.11.5   # remove a version
+pyenv rehash             # refresh shims
+pyenv which python       # show the active python binary path
+```

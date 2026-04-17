@@ -1,0 +1,48 @@
+---
+title: "Barrier — Share Keyboard and Mouse Across Computers"
+description: "Set up Barrier KVM software to share a single keyboard and mouse between multiple computers over a local network, with a fix for the Scoop LAN connection bug."
+sidebarTitle: "Barrier"
+---
+
+Barrier is open-source KVM (keyboard, video, mouse) software that lets you control multiple computers from a single keyboard and mouse over your local network. You move the mouse cursor to the edge of one screen and it seamlessly transitions to the next machine — no hardware switch required. It is a fork of the older Synergy project and remains free.
+
+## Installation
+
+You can install Barrier through Scoop or by downloading directly from GitHub.
+
+<CodeGroup>
+
+```bash Scoop
+scoop install barrier
+```
+
+```text GitHub releases
+Download from: https://github.com/debauchee/barrier/releases/tag/v2.4.0
+```
+
+</CodeGroup>
+
+<Warning>
+  The Scoop-packaged version of Barrier has a known issue where it cannot connect to other computers on the LAN. This is likely caused by a licensing agreement screen that was never accepted during the automated install. If you experience connection failures, uninstall the Scoop version and install from the [GitHub release](https://github.com/debauchee/barrier/releases/tag/v2.4.0) using the standard installer instead.
+</Warning>
+
+## Basic setup
+
+<Steps>
+  <Step title="Choose server and client roles">
+    The computer whose keyboard and mouse you want to share acts as the **server**. Every other computer is a **client**.
+  </Step>
+  <Step title="Configure the server">
+    Open Barrier on the server machine and select **Server**. In the server configuration screen, drag computer icons to match your physical monitor layout.
+  </Step>
+  <Step title="Connect from the client">
+    Open Barrier on each client machine, select **Client**, and enter the server's IP address. Click **Start**.
+  </Step>
+  <Step title="Verify the connection">
+    Move your mouse past the edge of the server screen toward the client. The cursor should appear on the client display.
+  </Step>
+</Steps>
+
+<Note>
+  Barrier communicates over TCP port 24800 by default. Make sure your firewall on the server machine allows inbound connections on that port from your local network.
+</Note>

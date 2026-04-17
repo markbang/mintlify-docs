@@ -1,0 +1,238 @@
+---
+title: "FastAPI Guide — High-Performance Python Web Framework"
+description: "A practical guide to FastAPI covering installation, routing, request bodies, dependency injection, middleware, database integration, and authentication."
+---
+
+FastAPI is a modern, high-performance Python web framework built on top of Python 3.6+ type hints. It has over 70,000 stars on GitHub and is one of the most popular Python backend frameworks available today. The framework leverages Pydantic for data validation and Starlette for its HTTP layer, giving you strong typing, automatic interactive documentation, and performance that rivals Node.js and Go — all in the same ergonomic Python code you are already familiar with.
+
+## Core features
+
+<CardGroup cols={2}>
+  <Card title="High performance" icon="bolt">
+    Throughput comparable to Node.js and Go, thanks to async support built on ASGI.
+  </Card>
+  <Card title="Automatic documentation" icon="file-code">
+    Interactive Swagger UI and ReDoc are generated automatically from your code.
+  </Card>
+  <Card title="Type-safe validation" icon="shield-check">
+    Pydantic models validate request and response data at runtime with clear error messages.
+  </Card>
+  <Card title="Async/await native" icon="arrows-rotate">
+    Built-in support for async handlers — write concurrent code without extra frameworks.
+  </Card>
+</CardGroup>
+
+## Installation and first steps
+
+<Steps>
+  <Step title="Install FastAPI and Uvicorn">
+    ```bash
+    pip install fastapi
+    pip install "uvicorn[standard]"
+    ```
+  </Step>
+  <Step title="Write your first app">
+    Create a file called `main.py`:
+
+    ```python
+    from fastapi import FastAPI
+
+    app = FastAPI()
+
+    @app.get("/")
+    async def root():
+        return {"message": "Hello World"}
+
+    @app.get("/items/{item_id}")
+    async def read_item(item_id: int, q: str = None):
+        return {"item_id": item_id, "q": q}
+    ```
+  </Step>
+  <Step title="Run the development server">
+    ```bash
+    uvicorn main:app --reload
+    ```
+
+    Navigate to `http://127.0.0.1:8000/docs` to see the automatically generated interactive API documentation.
+  </Step>
+</Steps>
+
+## Path parameters and query parameters
+
+You declare path parameters directly in the route decorator and query parameters as function arguments with default values:
+
+```python
+from typing import Optional
+
+@app.get("/users/{user_id}")
+async def read_user(
+    user_id: int,
+    skip: int = 0,
+    limit: int = 10,
+    q: Optional[str] = None
+):
+    return {"user_id": user_id, "skip": skip, "limit": limit, "q": q}
+```
+
+FastAPI reads `user_id` from the path and the remaining parameters from the query string (e.g. `?skip=0&limit=10`).
+
+## Request body
+
+Define request bodies using Pydantic `BaseModel`. FastAPI will validate the incoming JSON against your model automatically:
+
+```python
+from pydantic import BaseModel
+from typing import Optional
+
+class Item(BaseModel):
+    name: str
+    description: Optional[str] = None
+    price: float
+    tax: Optional[float] = None
+
+@app.post("/items/")
+async def create_item(item: Item):
+    return item
+```
+
+## Response models
+
+Use `response_model` to control what fields are returned. This lets you accept a richer input model (e.g. including a password) while only returning safe fields to the client:
+
+```python
+class UserOut(BaseModel):
+    username: str
+    email: str
+
+@app.post("/users/", response_model=UserOut)
+async def create_user(user: User):
+    return user  # sensitive fields are automatically stripped
+```
+
+## Dependency injection
+
+FastAPI has a first-class dependency injection system. Use `Depends` to share database connections, authentication, and other common logic across routes:
+
+```python
+from fastapi import Depends
+
+def get_db():
+    db = Database()
+    try:
+        yield db
+    finally:
+        db.close()
+
+@app.get("/users/")
+async def read_users(db = Depends(get_db)):
+    return db.query_users()
+```
+
+<Tip>
+  Generator-based dependencies using `yield` are ideal for resources that need clean-up after the request completes, such as database sessions.
+</Tip>
+
+## Middleware
+
+Add cross-cutting concerns like CORS, logging, or rate limiting as middleware. The example below enables permissive CORS for development:
+
+```python
+from fastapi.middleware.cors import CORSMiddleware
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+```
+
+<Warning>
+  `allow_origins=["*"]` is only appropriate for development or fully public APIs. In production, specify the exact origins your frontend uses.
+</Warning>
+
+## Database integration
+
+<Tabs>
+  <Tab title="SQLAlchemy">
+    ```python
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    SQLALCHEMY_DATABASE_URL = "sqlite:///./sql_app.db"
+    engine = create_engine(SQLALCHEMY_DATABASE_URL)
+    SessionLocal = sessionmaker(bind=engine)
+
+    def get_db():
+        db = SessionLocal()
+        try:
+            yield db
+        finally:
+            db.close()
+    ```
+  </Tab>
+  <Tab title="Using the dependency">
+    ```python
+    from sqlalchemy.orm import Session
+
+    @app.get("/users/{user_id}")
+    async def get_user(user_id: int, db: Session = Depends(get_db)):
+        return db.query(User).filter(User.id == user_id).first()
+    ```
+  </Tab>
+</Tabs>
+
+## Authentication and authorisation
+
+FastAPI ships with OAuth2 helpers. The `OAuth2PasswordBearer` scheme extracts a Bearer token from the `Authorization` header:
+
+```python
+from fastapi.security import OAuth2PasswordBearer
+
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
+
+@app.get("/users/me")
+async def read_users_me(token: str = Depends(oauth2_scheme)):
+    return {"token": token}
+```
+
+## File uploads
+
+```python
+from fastapi import File, UploadFile
+
+@app.post("/uploadfile/")
+async def create_upload_file(file: UploadFile = File(...)):
+    return {"filename": file.filename}
+```
+
+## Background tasks
+
+Run slow work (sending emails, generating reports) after returning a response to the client:
+
+```python
+from fastapi import BackgroundTasks
+
+def send_email(email: str):
+    # email sending logic
+    pass
+
+@app.post("/send-notification/")
+async def send_notification(
+    email: str,
+    background_tasks: BackgroundTasks
+):
+    background_tasks.add_task(send_email, email)
+    return {"message": "Email will be sent"}
+```
+
+<Note>
+  Background tasks run in the same process. For heavy or long-running jobs, consider a proper task queue like Celery or ARQ.
+</Note>
+
+## Learning resources
+
+- Official docs: https://fastapi.tiangolo.com/
+- Chinese docs: https://fastapi.tiangolo.com/zh/
+- GitHub: https://github.com/tiangolo/fastapi

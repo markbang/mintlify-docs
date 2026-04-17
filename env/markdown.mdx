@@ -1,0 +1,334 @@
+---
+title: "Markdown Syntax Reference: Basics, Tables, and GFM"
+description: "Complete Markdown reference: headings, emphasis, lists, links, tables, code blocks, and GitHub Flavored Markdown extensions including Mermaid and LaTeX math."
+---
+
+Markdown is a lightweight markup language for formatting plain text. It is simple to learn, renders consistently across editors and platforms, and works particularly well under version control because the source files are human-readable without any tooling. You will find it everywhere — documentation sites, GitHub READMEs, blog posts, and note-taking apps.
+
+## Basic syntax
+
+### Headings
+
+Use `#` symbols to create headings. The number of `#` characters determines the heading level.
+
+```markdown
+# Heading 1
+## Heading 2
+### Heading 3
+#### Heading 4
+##### Heading 5
+###### Heading 6
+```
+
+### Emphasis
+
+```markdown
+*italic* or _italic_
+**bold** or __bold__
+***bold italic*** or ___bold italic___
+~~strikethrough~~
+```
+
+Rendered: *italic*, **bold**, ***bold italic***, ~~strikethrough~~
+
+### Lists
+
+#### Unordered lists
+
+```markdown
+- Item 1
+- Item 2
+  - Sub-item 2.1
+  - Sub-item 2.2
+- Item 3
+
+* You can also use asterisks
++ Or plus signs
+```
+
+#### Ordered lists
+
+```markdown
+1. First item
+2. Second item
+3. Third item
+   1. Sub-item 3.1
+   2. Sub-item 3.2
+```
+
+### Links
+
+```markdown
+[Link text](https://example.com)
+[Link with title](https://example.com "Hover text")
+
+<!-- Auto-link -->
+<https://example.com>
+<email@example.com>
+
+<!-- Reference-style link -->
+[Link text][ref]
+[ref]: https://example.com
+```
+
+### Images
+
+```markdown
+![Alt text](image.jpg)
+![Image with title](image.jpg "Image title")
+
+<!-- Clickable image -->
+[![Image](image.jpg)](https://example.com)
+```
+
+### Blockquotes
+
+```markdown
+> This is a blockquote.
+> It can span multiple lines.
+
+> Nested blockquotes
+>> Second level
+>>> Third level
+```
+
+### Code
+
+#### Inline code
+
+```markdown
+Use `backticks` to wrap inline code.
+```
+
+#### Code blocks
+
+````markdown
+```python
+def hello():
+    print("Hello World")
+```
+
+```javascript
+console.log("Hello World");
+```
+````
+
+<Tip>Always specify the language after the opening backticks. This enables syntax highlighting in editors and on GitHub.</Tip>
+
+### Horizontal rules
+
+```markdown
+---
+***
+___
+```
+
+---
+
+### Tables
+
+```markdown
+| Left-aligned | Centered | Right-aligned |
+|:-------------|:--------:|--------------:|
+| Content 1    | Content 2 | Content 3    |
+| Content 4    | Content 5 | Content 6    |
+```
+
+| Left-aligned | Centered | Right-aligned |
+|:-------------|:--------:|--------------:|
+| Content 1    | Content 2 | Content 3    |
+
+### Task lists
+
+```markdown
+- [x] Completed task
+- [ ] Incomplete task
+- [ ] Another task
+```
+
+### Footnotes
+
+```markdown
+This sentence has a footnote.[^1]
+
+[^1]: This is the footnote content.
+```
+
+---
+
+## GitHub Flavored Markdown (GFM)
+
+GitHub extends standard Markdown with additional features. Most modern documentation platforms also support GFM.
+
+### Syntax highlighting
+
+````markdown
+```python
+def hello():
+    print("Hello")
+```
+````
+
+### Emoji
+
+```markdown
+:smile: :heart: :+1: :rocket:
+```
+
+You can find the full emoji list at the [emoji cheat sheet](https://github.com/ikatyang/emoji-cheat-sheet).
+
+### @mentions and #references
+
+```markdown
+@username
+#123
+```
+
+### Automatic links
+
+GitHub automatically converts bare URLs into hyperlinks:
+
+```markdown
+https://github.com
+```
+
+### Diff blocks
+
+````markdown
+```diff
+- removed line
++ added line
+```
+````
+
+### Collapsible content
+
+```markdown
+<details>
+<summary>Click to expand</summary>
+
+Hidden content goes here.
+
+</details>
+```
+
+### Alert callouts (GitHub)
+
+```markdown
+> [!NOTE]
+> Useful information the reader should know.
+
+> [!TIP]
+> Advice to help the reader succeed.
+
+> [!IMPORTANT]
+> Key information for success.
+
+> [!WARNING]
+> Urgent information requiring immediate attention.
+
+> [!CAUTION]
+> Potential negative consequences of an action.
+```
+
+### Math formulas (LaTeX)
+
+```markdown
+Inline formula: $E = mc^2$
+
+Block formula:
+$$
+\sum_{i=1}^{n} i = \frac{n(n+1)}{2}
+$$
+```
+
+### Mermaid diagrams
+
+````markdown
+```mermaid
+graph TD
+    A[Start] --> B{Decision}
+    B -->|Yes| C[Execute]
+    B -->|No| D[End]
+    C --> D
+```
+````
+
+---
+
+## Advanced techniques
+
+### Embedded HTML
+
+Markdown supports inline HTML for cases where pure Markdown falls short:
+
+```markdown
+<div align="center">
+  <img src="image.jpg" width="300">
+</div>
+
+<kbd>Ctrl</kbd> + <kbd>C</kbd>
+
+<mark>Highlighted text</mark>
+```
+
+### Escaping special characters
+
+Use a backslash to escape characters that Markdown would otherwise interpret:
+
+```markdown
+\* not italic
+\# not a heading
+\[ not a link
+```
+
+### Anchor links
+
+```markdown
+[Jump to heading](#heading-name)
+```
+
+<Note>For headings containing Chinese or other non-ASCII characters, the anchor slug depends on the renderer. Test links before publishing.</Note>
+
+### Badges
+
+```markdown
+![GitHub stars](https://img.shields.io/github/stars/user/repo)
+![License](https://img.shields.io/badge/license-MIT-blue)
+```
+
+---
+
+## Recommended tools
+
+<CardGroup cols={2}>
+  <Card title="Editors" icon="file-edit">
+    **Typora** — WYSIWYG Markdown editor. **VS Code** with Markdown preview. **Obsidian** for linked notes.
+  </Card>
+  <Card title="Online editors" icon="globe">
+    **StackEdit** and **Dillinger** for browser-based editing without any local setup.
+  </Card>
+  <Card title="Formatting" icon="check">
+    **Prettier** for auto-formatting. **markdownlint** for linting style and structure.
+  </Card>
+  <Card title="Conversion" icon="arrow-right">
+    **Pandoc** converts Markdown to PDF, Word, HTML, and dozens of other formats.
+  </Card>
+</CardGroup>
+
+## Best practices
+
+1. Keep it simple — Markdown's strength is its readability as plain text.
+2. Use a clear heading hierarchy; never skip levels.
+3. Always specify a language on code blocks.
+4. Optimise images for size before embedding them.
+5. Preview your output before publishing.
+6. Commit Markdown files to Git — they diff cleanly.
+7. Verify all links periodically.
+
+## Reference resources
+
+- [Markdown Guide](https://www.markdownguide.org/)
+- [GitHub Markdown documentation](https://docs.github.com/en/get-started/writing-on-github)
+- [CommonMark specification](https://commonmark.org/)
+- [Markdown Cheatsheet](https://github.com/adam-p/markdown-here/wiki/Markdown-Cheatsheet)

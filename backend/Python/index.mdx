@@ -1,0 +1,88 @@
+---
+title: "Python Backend — Frameworks, Scraping, and Libraries"
+description: "A concise overview of Python for backend work: web frameworks, web scraping, and the most useful third-party libraries for data and automation."
+---
+
+Python is a clean, expressive language used across web development, data analysis, machine learning, and automation. Its large standard library and thriving ecosystem of third-party packages mean you can move quickly from idea to working code, whether you are building a REST API, scraping structured data, or visualising a dataset.
+
+## Web frameworks
+
+<CardGroup cols={3}>
+  <Card title="FastAPI" icon="rocket" href="/backend/Python/fastapi">
+    A modern, high-performance web framework with async support and automatic OpenAPI documentation generation. Over 70k GitHub stars.
+  </Card>
+  <Card title="Web Scraping" icon="spider" href="/backend/Python/spider/index">
+    Data collection and anti-scraping countermeasures using requests, httpx, and BeautifulSoup.
+  </Card>
+  <Card title="Libraries" icon="layer-group" href="/backend/Python/libs/index">
+    Popular Python libraries: httpx, wordcloud, matplotlib, and more.
+  </Card>
+</CardGroup>
+
+### Quick FastAPI example
+
+```python
+from fastapi import FastAPI
+
+app = FastAPI()
+
+@app.get("/")
+async def root():
+    return {"message": "Hello World"}
+```
+
+## Web scraping
+
+Python has excellent tools for collecting data from the web. See the dedicated section for a full walkthrough.
+
+<CardGroup cols={2}>
+  <Card title="Scraping overview" icon="spider" href="/backend/Python/spider/index">
+    Start here — covers `requests`, HTML parsing, and the difference between static and dynamic pages.
+  </Card>
+  <Card title="Anti-scraping techniques" icon="shield" href="/backend/Python/spider/anti-spider">
+    Learn how to bypass common defences: User-Agent checks, cookies, Referer headers, Ajax endpoints, and IP rate limiting.
+  </Card>
+</CardGroup>
+
+Key libraries for scraping:
+
+- `requests` / `httpx` — HTTP clients for fetching pages
+- `BeautifulSoup` — HTML and XML parsing
+- `Scrapy` — Full-featured crawling framework
+- `Playwright` / `Selenium` — Browser automation for JavaScript-heavy sites
+
+## Common libraries
+
+<CardGroup cols={2}>
+  <Card title="httpx" icon="arrows-left-right" href="/backend/Python/libs/httpx">
+    A modern HTTP client that supports both sync and async requests, HTTP/2, and connection pooling.
+  </Card>
+  <Card title="wordcloud" icon="cloud" href="/backend/Python/libs/wordcloud">
+    Generate word cloud images from text data, with full support for Chinese text via jieba segmentation.
+  </Card>
+  <Card title="matplotlib" icon="chart-line" href="/backend/Python/libs/matplotlib">
+    The foundational Python 2D plotting library — create charts, histograms, scatter plots, and more.
+  </Card>
+  <Card title="Libraries overview" icon="book" href="/backend/Python/libs/index">
+    A guide to navigating the Python third-party library ecosystem and finding what you need.
+  </Card>
+</CardGroup>
+
+Other categories worth exploring:
+
+| Category | Libraries |
+|----------|-----------|
+| Data processing | `pandas`, `numpy` |
+| Visualisation | `matplotlib`, `wordcloud`, `seaborn` |
+| Automation | `pyautogui`, `Playwright` |
+| Deep learning | `PyTorch`, `TensorFlow` |
+
+## Learning resources
+
+- Official Python docs (Chinese): https://docs.python.org/zh-cn/3/
+- PyPI package index: https://pypi.org/
+- Curated awesome-python-cn list: https://github.com/jobbole/awesome-python-cn
+
+<Tip>
+  You do not need to memorise every library. Learn `numpy` and `pandas` well, get comfortable with `re` and `BeautifulSoup` for extraction, then look up everything else as you need it.
+</Tip>

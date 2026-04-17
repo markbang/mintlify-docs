@@ -1,0 +1,47 @@
+---
+title: "ShareX — Screenshot Tool with Automatic WebP Conversion"
+description: "Set up ShareX, the powerful open-source screenshot and screen capture tool, to automatically compress screenshots to WebP format using ffmpeg actions."
+sidebarTitle: "ShareX"
+---
+
+ShareX is a free, open-source screenshot and screen recording tool for Windows. Beyond basic capture it supports a rich set of post-capture workflows — annotation, OCR, file upload, and custom actions. The feature that makes it indispensable here is the ability to automatically compress every screenshot to WebP format via an ffmpeg action, which dramatically reduces image file size without visible quality loss.
+
+## Installation
+
+Download the portable version from the [GitHub releases page](https://github.com/ShareX/ShareX/releases/tag/v16.0.1). The portable build bundles ffmpeg, so you do not need to install it separately.
+
+<Tip>
+  The portable version requires no installation and can be run from any directory. This also makes it easy to carry your configuration across machines.
+</Tip>
+
+## Setting up automatic WebP conversion
+
+The workflow is: capture a screenshot → run an ffmpeg action that converts the PNG to WebP → delete the original PNG.
+
+<Steps>
+  <Step title="Open After capture tasks settings">
+    In ShareX, go to **Task settings → Actions**.
+  </Step>
+  <Step title="Add a new action">
+    Click **Add** and fill in the fields:
+
+    | Field | Value |
+    |---|---|
+    | Name | Any descriptive name (e.g., `Convert to WebP`) |
+    | File path | Full path to the `ffmpeg.exe` inside the ShareX portable folder |
+    | Arguments | `-i "$input" -q 75 "$output"` |
+    | Output file extension | `webp` |
+    | Extension filter | `png` |
+
+    Enable both **Hide window** and **Delete input file**.
+  </Step>
+  <Step title="Enable the action in the capture workflow">
+    Go to **Task settings → After capture tasks** and check **Run action**.
+  </Step>
+</Steps>
+
+<Note>
+  The `-q 75` argument compresses to 75% quality. Adjust this value to balance file size and image fidelity. Values between 70–85 are typical for screenshots.
+</Note>
+
+After this setup, every screenshot you take is automatically converted to a compressed WebP file and the original PNG is deleted.

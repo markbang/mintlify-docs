@@ -1,0 +1,65 @@
+---
+title: "Jupyter: Notebook, Lab, and Lite Interactive Environments"
+description: "Compare classic Jupyter Notebook, JupyterLab, and JupyterLite, and learn how to embed a live interactive coding environment directly in a webpage."
+sidebarTitle: "Jupyter"
+---
+
+If you have spent any time learning Python, you have almost certainly encountered Jupyter. It provides an interactive, browser-based environment where you can write code, run it immediately, and see the output — including plots, tables, and rich media — inline with your text. The Jupyter ecosystem has evolved across three main products, each suited to a different use case. This page covers what distinguishes them and when to reach for each one.
+
+## Jupyter Notebook
+
+Jupyter Notebook is the original and most widely known product from the Jupyter team. You work in `.ipynb` files where each cell contains either code or Markdown. Run a cell and the output appears directly below it. It became the standard tool for data science, machine learning prototyping, and educational materials because it makes the feedback loop between writing and running code extremely tight.
+
+<Note>If you are learning Python or data science for the first time, Jupyter Notebook is the environment most tutorials and courses will assume you are using.</Note>
+
+## JupyterLab
+
+JupyterLab is the next-generation interface that replaces Jupyter Notebook. It offers the same core notebook experience but adds a full IDE-like layout with:
+
+- A file browser sidebar
+- Multiple notebooks and terminals in the same window
+- A tabbed, drag-and-drop panel system
+- A rich extension ecosystem
+
+JupyterLab is backward-compatible with classic notebook files. If you are starting fresh, prefer JupyterLab over the classic Notebook interface.
+
+## JupyterLite
+
+JupyterLite is an entirely browser-based Jupyter environment. It runs the Python kernel using WebAssembly (via Pyodide) directly in your browser — no server, no local Python installation required. The name "Lite" reflects this: it strips away the server dependency while keeping the interactive notebook experience intact.
+
+### Why JupyterLite matters
+
+JupyterLite is ideal for:
+
+- **Embedding a live code editor in a static website** — visitors can run Python without any backend
+- **Educational demos** — learners can experiment instantly without setup
+- **Offline use** — once the page is loaded, no network connection is needed to run code
+
+### Embedding JupyterLite in a webpage
+
+You can embed a JupyterLite REPL as an iframe in any HTML page:
+
+```html
+<iframe src="https://repl.bangwu.top/repl/?kernel=python&toolbar=1"> </iframe>
+```
+
+The `kernel` parameter selects the language kernel, and `toolbar=1` shows the toolbar. This gives you a fully functional Python notebook widget inside any webpage — no server-side code required.
+
+<Tip>JupyterLite also supports JavaScript and other Pyodide-compatible packages. You can pre-install packages and configure the environment through the deployment settings.</Tip>
+
+## Comparison
+
+| Feature | Notebook | JupyterLab | JupyterLite |
+|---------|----------|------------|-------------|
+| Requires a server | Yes | Yes | No |
+| Multi-panel UI | No | Yes | Partial |
+| Extension support | Limited | Full | Limited |
+| Embeddable in static sites | No | No | Yes |
+| Offline after first load | No | No | Yes |
+| Best for | Classic workflows | Daily dev use | Web embedding / education |
+
+## Reference resources
+
+- [JupyterLab documentation](https://jupyterlab.readthedocs.io/)
+- [JupyterLite documentation](https://jupyterlite.readthedocs.io/)
+- [Pyodide — Python in the browser](https://pyodide.org/)

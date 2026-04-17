@@ -1,0 +1,111 @@
+---
+title: "Rye — Python Project and Package Manager Guide"
+description: "Set up Rye to manage Python projects, virtual environments, and packages with a single tool, including proxy, PyPI mirror, and VS Code integration."
+sidebarTitle: "Rye"
+---
+
+The Python ecosystem has an overwhelming number of environment and package management tools. Rye aims to be a single solution that covers Python version pinning, virtual environment creation, dependency management, and project scaffolding. Under the hood it delegates to `uv` for fast package installation and `cpython` builds for version management. The diagram below (from [alpopkes.com](https://alpopkes.com/posts/python/packaging_tools/)) shows how the major tools relate:
+
+![Python packaging tools landscape](https://cdn.bangwu.top/img/202503131258281.webp)
+
+## Configuration
+
+### VS Code interpreter path
+
+If VS Code cannot find the Rye virtual environment's Python interpreter, add this to your `.vscode/settings.json`:
+
+```json
+{
+  "python.defaultInterpreterPath": ".\\.venv\\Scripts\\python.exe"
+}
+```
+
+### Proxy settings
+
+```cmd
+rye config --set proxy.http=http://127.0.0.1:7890
+rye config --set proxy.https=http://127.0.0.1:7890
+```
+
+### Enable global shims
+
+Setting global-python to true makes Rye's shims available system-wide, so `python` and `pip` point to the active Rye toolchain even outside a project directory.
+
+```cmd
+rye config --set-bool behavior.global-python=true
+```
+
+### PyPI mirror
+
+Edit the `config.toml` ([reference](https://rye.astral.sh/guide/config/#config-file)) to point at a faster mirror:
+
+```toml
+# config.toml
+[[sources]]
+name = "default"
+url = "https://pypi.org/simple/"
+```
+
+### Add a Jupyter kernel
+
+```bash
+rye add ipykernel
+```
+
+### Personal config.toml
+
+```toml
+[default]
+toolchain = "cpython@3.13.2"
+license = "MIT"
+author = "bangwu <i@bangwu.top>"
+
+[proxy]
+https = "http://127.0.0.1:10808"
+http = "http://127.0.0.1:10808"
+
+[behavior]
+global-python = true
+autosync = true
+use-uv = true
+
+[[sources]]
+name = "default"
+url = "https://pypi.tuna.tsinghua.edu.cn/simple/"
+```
+
+<Note>
+  The `use-uv = true` flag delegates package installation to `uv`, which is significantly faster than pip for large dependency trees.
+</Note>
+
+## Starting a new project
+
+<Steps>
+  <Step title="Pin a Python version">
+    ```bash
+    rye pin 3.12
+    ```
+  </Step>
+  <Step title="Initialize the project">
+    ```bash
+    rye init
+    # or with an explicit toolchain and name:
+    rye init -p cpython@3.12 my-project
+    ```
+  </Step>
+  <Step title="Sync the environment">
+    ```bash
+    rye sync
+    ```
+    This creates the `.venv` and installs all declared dependencies.
+  </Step>
+  <Step title="Add packages">
+    ```bash
+    rye add requests
+    ```
+  </Step>
+</Steps>
+
+<Tip>
+  With `autosync = true` in your config, Rye automatically runs `rye sync` whenever you add or remove a dependency, keeping the lockfile and virtual environment in step without a manual sync step.
+</Tip>

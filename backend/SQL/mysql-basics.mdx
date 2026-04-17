@@ -1,0 +1,564 @@
+---
+title: "MySQL Basics: SQL Syntax and Data Management from Scratch"
+description: "A thorough reference for MySQL fundamentals covering data types, DDL, DML, SELECT queries, joins, indexes, transactions, user management, and backup strategies."
+sidebarTitle: "MySQL Basics"
+---
+
+MySQL is a relational database management system (RDBMS): software you install on a server that stores data in tables, enforces constraints, and lets you query and manipulate that data using SQL. Every SQL statement you write ends with a semicolon. Everything here applies to MySQL 8.x unless noted otherwise.
+
+<Note>
+The DBMS is the software (MySQL). The database is the collection of data it manages. The two terms are often used loosely to mean the same thing, but the distinction matters when you are reasoning about architecture.
+</Note>
+
+## Essential shell commands
+
+Before writing any SQL, you need to know how to navigate the MySQL shell:
+
+```sql
+SHOW DATABASES;          -- list all databases
+USE school;              -- switch to the 'school' database
+SHOW TABLES;             -- list tables in the current database
+DESCRIBE student;        -- show columns and types for a table
+DESC student;            -- shorthand for DESCRIBE
+EXIT;                    -- close the connection
+```
+
+SQL supports three comment styles:
+
+```sql
+-- single-line comment
+# single-line comment (MySQL extension)
+/* multi-line
+   comment */
+```
+
+## Data types
+
+Choosing the right column type saves storage space and prevents subtle bugs. Here are the types you will reach for most often:
+
+<Tabs>
+  <Tab title="Numeric">
+    | Type | Storage | Use for |
+    |------|---------|---------|
+    | `TINYINT` | 1 byte | Boolean flags, small counts |
+    | `SMALLINT` | 2 bytes | Small integers |
+    | `MEDIUMINT` | 3 bytes | Medium-range integers |
+    | `INT` | 4 bytes | General-purpose integers, IDs |
+    | `BIGINT` | 8 bytes | Large counters, snowflake IDs |
+    | `FLOAT` | 4 bytes | Approximate decimals |
+    | `DOUBLE` | 8 bytes | Higher-precision approximates |
+    | `DECIMAL(p,s)` | Variable | Exact decimals — always use this for money |
+
+    <Warning>
+    Never use `FLOAT` or `DOUBLE` for currency or financial values. Floating-point arithmetic introduces rounding errors. Use `DECIMAL` instead.
+    </Warning>
+  </Tab>
+  <Tab title="String">
+    | Type | Max size | Use for |
+    |------|----------|---------|
+    | `CHAR(n)` | 255 chars | Fixed-length strings (e.g., country codes) |
+    | `VARCHAR(n)` | 65,535 chars | Variable-length strings (names, emails) |
+    | `TINYTEXT` | 255 chars | Short text |
+    | `TEXT` | 65,535 chars | Longer text content |
+
+    Prefer `VARCHAR` over `CHAR` unless all values have exactly the same length. `CHAR` pads with spaces; `VARCHAR` stores only what you give it.
+  </Tab>
+  <Tab title="Date and time">
+    | Type | Format | Use for |
+    |------|--------|---------|
+    | `DATE` | `YYYY-MM-DD` | Calendar dates |
+    | `TIME` | `HH:mm:ss` | Time of day |
+    | `DATETIME` | `YYYY-MM-DD HH:mm:ss` | Timestamps — most common choice |
+    | `TIMESTAMP` | Milliseconds since 1970-01-01 | Auto-updating timestamps |
+    | `YEAR` | 4-digit year | Year only |
+  </Tab>
+</Tabs>
+
+## Field attributes
+
+These modifiers go alongside a column's type in a `CREATE TABLE` statement:
+
+| Attribute | Effect |
+|-----------|--------|
+| `UNSIGNED` | Disallows negative values; doubles the positive range |
+| `AUTO_INCREMENT` | Automatically increments the value with each new row |
+| `NOT NULL` | Rejects `NULL` on insert — the column must have a value |
+| `DEFAULT value` | Provides a fallback when no value is given on insert |
+| `ZEROFILL` | Left-pads with zeros to the declared width (e.g., `005` for `INT(3)`) |
+
+<Tip>
+Every table should have at least these five columns: `id` (primary key), `version` (optimistic lock), `is_delete` (soft delete flag), `gmt_create` (creation timestamp), and `gmt_update` (last-updated timestamp).
+</Tip>
+
+## DDL: creating and modifying tables
+
+### Creating a database and table
+
+```sql
+-- Create a database (idempotent)
+CREATE DATABASE IF NOT EXISTS school;
+
+-- Switch to it
+USE school;
+
+-- Create a table
+CREATE TABLE IF NOT EXISTS `student` (
+    `id`        INT(4)        NOT NULL AUTO_INCREMENT COMMENT '学号',
+    `name`      VARCHAR(30)   NOT NULL DEFAULT '匿名'  COMMENT '姓名',
+    `pwd`       VARCHAR(20)   NOT NULL DEFAULT '123456' COMMENT '密码',
+    `sex`       VARCHAR(2)    NOT NULL DEFAULT '女'    COMMENT '性别',
+    `birthday`  DATETIME      DEFAULT NULL             COMMENT '出生日期',
+    `address`   VARCHAR(100)  DEFAULT NULL             COMMENT '家庭住址',
+    `email`     VARCHAR(50)   DEFAULT NULL             COMMENT '邮箱',
+    PRIMARY KEY (`id`)
+) ENGINE=INNODB DEFAULT CHARSET=utf8;
+```
+
+Use backticks around names that could conflict with reserved words. Set `ENGINE=INNODB` for any table that needs transactions or foreign keys.
+
+### Altering a table
+
+```sql
+-- Rename the table
+ALTER TABLE student RENAME AS students;
+
+-- Add a column
+ALTER TABLE students ADD age INT(11);
+
+-- Change a column's type
+ALTER TABLE students MODIFY age VARCHAR(11);
+
+-- Rename a column
+ALTER TABLE students CHANGE age age_years INT(11);
+
+-- Drop a column
+ALTER TABLE students DROP age_years;
+
+-- Drop the table
+DROP TABLE IF EXISTS students;
+```
+
+### Viewing table definitions
+
+```sql
+SHOW CREATE DATABASE school;   -- the CREATE DATABASE statement
+SHOW CREATE TABLE student;     -- the full CREATE TABLE statement
+DESC student;                  -- column names, types, and constraints
+```
+
+## Storage engines
+
+MySQL supports multiple storage engines. You will almost always use one of two:
+
+| Feature | MyISAM | InnoDB |
+|---------|--------|--------|
+| Transaction support | No | Yes |
+| Row-level locking | No | Yes |
+| Foreign keys | No | Yes |
+| Full-text index | Yes | Yes (MySQL 5.6+) |
+| Table size on disk | Smaller | ~2× MyISAM |
+
+Use **InnoDB** for anything new. MyISAM is a legacy engine — it lacks transaction support and row-level locking, which makes it unsuitable for most web workloads.
+
+## DML: inserting, updating, and deleting
+
+### INSERT
+
+```sql
+-- Insert a single row specifying columns explicitly
+INSERT INTO `student` (`name`) VALUES ('Alice');
+
+-- Insert multiple rows at once
+INSERT INTO `student` (`name`, `pwd`, `sex`)
+VALUES ('Alice', 'secret', '女'),
+       ('Bob',   'secret', '男');
+
+-- Insert with all columns (order must match table definition)
+INSERT INTO `student`
+VALUES (5, 'Charlie', '123456', '男', '2000-02-04', '武汉', 'c@example.com');
+```
+
+Always list your column names explicitly. Relying on column order breaks silently when someone alters the table later.
+
+### UPDATE
+
+```sql
+-- Update a specific row
+UPDATE `student` SET `name` = 'Alice2' WHERE id = 1;
+
+-- Update multiple columns at once
+UPDATE `student` SET `name` = 'Alice', `address` = '上海' WHERE id = 1;
+
+-- Omitting WHERE updates every row — almost always a mistake
+UPDATE `student` SET `name` = 'default';
+```
+
+<Warning>
+An `UPDATE` without a `WHERE` clause changes every row in the table. Always double-check your `WHERE` condition before running updates in production.
+</Warning>
+
+### DELETE vs. TRUNCATE
+
+```sql
+-- Delete specific rows
+DELETE FROM `student` WHERE id = 1;
+
+-- Delete all rows but keep the table structure
+TRUNCATE TABLE `student`;
+```
+
+| | `DELETE` | `TRUNCATE` |
+|--|---------|-----------|
+| Can filter with `WHERE` | Yes | No |
+| Resets `AUTO_INCREMENT` | No | Yes |
+| Can be rolled back (InnoDB) | Yes | No |
+| DML vs. DDL | DML | DDL |
+
+## SELECT: querying data
+
+The full `SELECT` syntax gives you a lot of power in a single statement:
+
+```sql
+SELECT [ALL | DISTINCT] column_list
+FROM   table_name [AS alias]
+  [LEFT | RIGHT | INNER JOIN other_table ON condition]
+  [WHERE  condition]
+  [GROUP BY columns]
+  [HAVING aggregate_condition]
+  [ORDER BY columns ASC | DESC]
+  [LIMIT offset, row_count];
+```
+
+### Basic queries
+
+```sql
+-- All columns
+SELECT * FROM student;
+
+-- Specific columns with aliases
+SELECT `StudentNo` AS 学号, `StudentName` AS 姓名 FROM student;
+
+-- Concatenation
+SELECT CONCAT('Name: ', `StudentName`) AS label FROM student;
+
+-- Deduplicate with DISTINCT
+SELECT DISTINCT `StudentNo` FROM result;
+```
+
+### WHERE conditions
+
+```sql
+-- Range (both inclusive)
+SELECT * FROM result WHERE StudentResult BETWEEN 95 AND 100;
+
+-- Negation
+SELECT * FROM result WHERE StudentNo != 1000;
+
+-- Pattern matching
+SELECT * FROM student WHERE StudentName LIKE '%Alice%';  -- contains
+SELECT * FROM student WHERE StudentName LIKE '%e_';      -- second-to-last is 'e'
+
+-- IN list
+SELECT * FROM student WHERE StudentNo IN (1000, 1001);
+```
+
+### Joins
+
+```sql
+-- INNER JOIN: only rows that match in both tables
+SELECT s.StudentNo, s.StudentName, g.GradeName
+FROM student s
+INNER JOIN grade g ON s.GradeID = g.GradeID;
+
+-- Triple join
+SELECT s.StudentNo, s.StudentName, sub.SubjectName, r.StudentResult
+FROM student s
+INNER JOIN result r    ON s.StudentNo  = r.StudentNo
+INNER JOIN subject sub ON r.SubjectNo  = sub.SubjectNo
+WHERE sub.SubjectName = '程序设计';
+```
+
+### Aggregate functions and GROUP BY
+
+```sql
+SELECT SubjectName,
+       AVG(StudentResult) AS avg_score,
+       MAX(StudentResult) AS max_score,
+       MIN(StudentResult) AS min_score
+FROM result r
+INNER JOIN subject s ON r.SubjectNo = s.SubjectNo
+GROUP BY r.SubjectNo
+HAVING AVG(StudentResult) > 90;
+```
+
+### Ordering and pagination
+
+```sql
+-- Sort descending by student number
+SELECT * FROM student ORDER BY StudentNo DESC;
+
+-- Page 1 (first 10 rows)
+SELECT * FROM student LIMIT 0, 10;
+
+-- Page 2
+SELECT * FROM student LIMIT 10, 10;
+
+-- General formula: LIMIT (page - 1) * pagesize, pagesize
+```
+
+### Subqueries
+
+```sql
+-- Using a subquery instead of a join
+SELECT StudentNo, SubjectNo, StudentResult
+FROM result
+WHERE SubjectNo = (
+    SELECT SubjectNo FROM subject
+    WHERE SubjectName = '程序设计'
+)
+ORDER BY StudentResult DESC;
+```
+
+## Built-in functions
+
+<CodeGroup>
+
+```sql Math
+SELECT ABS(-8);           -- absolute value → 8
+SELECT CEIL(5.1);         -- ceiling → 6
+SELECT RAND();            -- random float in [0, 1)
+SELECT SIGN(-10);         -- sign → -1 (positive=1, zero=0, negative=-1)
+```
+
+```sql Strings
+SELECT CHAR_LENGTH('hello');                -- length → 5
+SELECT CONCAT('foo', 'bar');               -- concatenation → 'foobar'
+SELECT UPPER('hello');                     -- → 'HELLO'
+SELECT LOWER('HELLO');                     -- → 'hello'
+SELECT REPLACE('hello world', 'world', 'Go'); -- → 'hello Go'
+SELECT SUBSTR('database', 5, 4);          -- → 'base'
+SELECT REVERSE('abc');                     -- → 'cba'
+```
+
+```sql Date and time
+SELECT CURRENT_DATE();   -- today's date
+SELECT NOW();            -- current datetime
+SELECT YEAR(NOW());      -- current year
+SELECT MONTH(NOW());     -- current month
+SELECT DAY(NOW());       -- day of month
+```
+
+```sql Aggregates
+SELECT COUNT(*) FROM student;
+SELECT SUM(StudentResult) FROM result;
+SELECT AVG(StudentResult) FROM result;
+SELECT MAX(StudentResult) FROM result;
+SELECT MIN(StudentResult) FROM result;
+```
+
+</CodeGroup>
+
+## Foreign keys
+
+A foreign key enforces referential integrity between two tables: values in the child table's foreign key column must match a primary key in the parent table.
+
+```sql
+-- Create parent table first
+CREATE TABLE `grade` (
+    `gradeid`   INT(10)      NOT NULL COMMENT '年级id',
+    `gradename` VARCHAR(50)  NOT NULL COMMENT '年级名称',
+    PRIMARY KEY (`gradeid`)
+) ENGINE=INNODB DEFAULT CHARSET=utf8;
+
+-- Create child table with inline foreign key
+CREATE TABLE IF NOT EXISTS `student` (
+    `id`      INT(4)   NOT NULL AUTO_INCREMENT,
+    `name`    VARCHAR(30) NOT NULL DEFAULT '匿名',
+    `gradeid` INT(10)  NOT NULL COMMENT '所属年级',
+    PRIMARY KEY (`id`),
+    KEY `FK_gradeid` (`gradeid`),
+    CONSTRAINT `FK_gradeid`
+        FOREIGN KEY (`gradeid`) REFERENCES `grade`(`gradeid`)
+) ENGINE=INNODB DEFAULT CHARSET=utf8;
+```
+
+You can also add a foreign key to an existing table:
+
+```sql
+ALTER TABLE `student`
+ADD CONSTRAINT `FK_gradeid`
+FOREIGN KEY (`gradeid`) REFERENCES `grade`(`gradeid`);
+```
+
+<Note>
+Physical foreign keys enforce integrity at the database level but add complexity to migrations and can cause surprising lock behavior. Many teams opt for application-level enforcement instead — keeping tables simple and enforcing relationships in code.
+</Note>
+
+## Transactions
+
+A transaction groups multiple SQL statements into one atomic unit: either all succeed (commit) or all roll back as if nothing happened. This is the foundation of data integrity.
+
+```sql
+SET autocommit = 0;          -- disable auto-commit
+
+START TRANSACTION;           -- begin the transaction
+
+-- Your statements
+UPDATE accounts SET balance = balance - 500 WHERE id = 1;
+UPDATE accounts SET balance = balance + 500 WHERE id = 2;
+
+COMMIT;                      -- persist on success
+-- ROLLBACK;                 -- undo on failure
+
+SET autocommit = 1;          -- re-enable auto-commit
+```
+
+### ACID properties
+
+| Property | Meaning |
+|----------|---------|
+| **Atomicity** | All operations in a transaction succeed or all fail — no partial results |
+| **Consistency** | The database moves from one valid state to another; constraints are always satisfied |
+| **Isolation** | Concurrent transactions do not see each other's uncommitted changes |
+| **Durability** | A committed transaction survives crashes; changes are written to disk |
+
+### Isolation levels
+
+MySQL defaults to **Repeatable Read**, which prevents dirty reads and non-repeatable reads but allows phantom reads.
+
+| Level | Dirty read | Non-repeatable read | Phantom read |
+|-------|-----------|---------------------|--------------|
+| Read uncommitted | Yes | Yes | Yes |
+| Read committed | No | Yes | Yes |
+| Repeatable read (MySQL default) | No | No | Yes |
+| Serializable | No | No | No |
+
+## Indexes
+
+An index is a data structure (typically a B+ tree) that lets MySQL find rows without scanning the entire table. Adding the right index can turn a seconds-long query into a milliseconds-long one.
+
+### Index types
+
+<CardGroup cols={2}>
+  <Card title="Primary key (PRIMARY KEY)" icon="key">
+    Uniquely identifies each row. Cannot be NULL. Only one per table. Every InnoDB table is physically organized around its primary key.
+  </Card>
+  <Card title="Regular index (KEY / INDEX)" icon="magnifying-glass">
+    Speeds up queries on a column. A table can have many. Use on columns that appear frequently in WHERE clauses.
+  </Card>
+  <Card title="Unique index (UNIQUE KEY)" icon="fingerprint">
+    Like a regular index but enforces that all values in the column are distinct. Allows NULL (unlike PRIMARY KEY).
+  </Card>
+  <Card title="Full-text index (FULLTEXT)" icon="text-search">
+    Enables efficient keyword search inside text columns. Supported by MyISAM and InnoDB (MySQL 5.6+). Works only on CHAR, VARCHAR, and TEXT columns.
+  </Card>
+</CardGroup>
+
+### Creating and removing indexes
+
+```sql
+-- Create a regular index after the table exists
+CREATE INDEX idx_name ON student (StudentName);
+
+-- Create a unique index
+CREATE UNIQUE INDEX idx_email ON student (email);
+
+-- Add a full-text index
+ALTER TABLE student ADD FULLTEXT INDEX ft_name (StudentName);
+
+-- Show all indexes on a table
+SHOW INDEX FROM student;
+
+-- Remove an index
+DROP INDEX idx_name ON student;
+
+-- Remove the primary key
+ALTER TABLE student DROP PRIMARY KEY;
+```
+
+### Index guidelines
+
+- Indexes make reads faster but writes slower — each index must be updated on every `INSERT`, `UPDATE`, and `DELETE`.
+- Add indexes on columns you filter by frequently (`WHERE`, `JOIN ON`, `ORDER BY`).
+- Do not index low-cardinality columns (e.g., a boolean `is_active` with only two possible values).
+- Small tables rarely benefit from indexes.
+
+## Password hashing with MD5
+
+MySQL has a built-in `MD5()` function you can use to hash passwords before storage:
+
+```sql
+-- Store a hashed password on insert
+INSERT INTO users (name, pwd) VALUES ('Alice', MD5('mypassword'));
+
+-- Verify a login attempt
+SELECT * FROM users
+WHERE name = 'Alice' AND pwd = MD5('mypassword');
+```
+
+<Warning>
+MD5 is broken as a cryptographic hash. Do not use it for new applications. Use bcrypt, Argon2, or scrypt instead, applied in application code before the value ever reaches the database. The example above is from the source material and reflects a legacy pattern.
+</Warning>
+
+## User management
+
+```sql
+-- Create a new user
+CREATE USER alice IDENTIFIED BY 'strongpassword';
+
+-- Grant all privileges on all databases (except granting to others)
+GRANT ALL PRIVILEGES ON *.* TO alice;
+
+-- Grant specific privileges on a specific database
+GRANT SELECT, INSERT ON school.* TO alice;
+
+-- View a user's privileges
+SHOW GRANTS FOR alice;
+
+-- Revoke privileges
+REVOKE ALL PRIVILEGES ON *.* FROM alice;
+
+-- Change a user's password
+SET PASSWORD FOR alice = PASSWORD('newpassword');
+
+-- Delete a user
+DROP USER alice;
+```
+
+## Database backup
+
+<Steps>
+  <Step title="Export with mysqldump">
+    The `mysqldump` command-line tool creates a `.sql` file you can reimport later.
+
+    ```bash
+    # Export specific tables from a database
+    mysqldump -h localhost -u root -p school course grade student > school.sql
+    ```
+  </Step>
+  <Step title="Import a dump">
+    Log into the MySQL shell, select the target database, and run `source`:
+
+    ```sql
+    USE school;
+    source /path/to/school.sql;
+    ```
+  </Step>
+  <Step title="Physical file copy">
+    MySQL stores each database's files under `data/<database_name>/` in the MySQL installation directory. You can copy this directory directly, but only when the MySQL server is stopped.
+  </Step>
+</Steps>
+
+## Normalization quick reference
+
+Database normalization reduces redundancy and prevents anomalies. The three most important normal forms:
+
+| Form | Rule |
+|------|------|
+| **1NF** | Every column holds atomic (indivisible) values; no repeating groups |
+| **2NF** | Satisfies 1NF, and every non-key attribute fully depends on the entire primary key (no partial dependencies) |
+| **3NF** | Satisfies 2NF, and no non-key attribute transitively depends on the primary key |
+
+<Tip>
+In practice, performance and cost often outweigh strict normalization. Deliberately denormalizing a table (adding a redundant column to avoid a join) can be the right call when that join is on the critical path of a hot query. Make the trade-off consciously.
+</Tip>

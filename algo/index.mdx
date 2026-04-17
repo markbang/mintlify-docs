@@ -1,0 +1,69 @@
+---
+title: "Algorithms — Overview and Recommended Resources"
+description: "A guide to studying algorithms and data structures, with curated open-source books and LeetCode practice strategies for all skill levels."
+sidebarTitle: "Overview"
+---
+
+Algorithms are the backbone of competitive programming and technical interviews. In 棒无の知識庫, algorithm study follows two parallel tracks: reading high-quality open-source books that build your mental models, and grinding LeetCode problems to sharpen your pattern recognition. The resources below have been selected because they are actively maintained, community-tested, and cover the same core topics from complementary angles.
+
+## Recommended resources
+
+<CardGroup cols={3}>
+  <Card
+    title="Hello 算法"
+    icon="book-open"
+    href="https://github.com/krahets/hello-algo"
+  >
+    Animated, visual explanations of data structures and algorithms. Supports Java, C++, Python, Go, JavaScript, TypeScript, C#, Swift, Rust, Dart, Zig, and more. Exceptionally beginner-friendly with an active community.
+  </Card>
+  <Card
+    title="代码随想录"
+    icon="list-ordered"
+    href="https://github.com/youngyangyang04/leetcode-master"
+  >
+    A structured LeetCode roadmap covering 200 classic problems in recommended order. Includes 600,000+ words of detailed diagrams, video breakdowns of hard problems, and 50+ mind maps. Supports C++, Java, Python, Go, and JavaScript.
+  </Card>
+  <Card
+    title="labuladong 算法笔记"
+    icon="pencil"
+    href="https://github.com/labuladong/fucking-algorithm"
+  >
+    60+ original articles covering every LeetCode problem type and technique. Emphasises transferable thinking over code memorization — every solution is explained from first principles.
+  </Card>
+</CardGroup>
+
+<Tip>
+  If you are new to algorithms, start with **Hello 算法** for conceptual grounding, then move to **代码随想录** for a structured problem sequence. Use **labuladong** as a reference when you are stuck on a specific pattern.
+</Tip>
+
+## How this section is organised
+
+Each sub-page covers one algorithmic technique. You will find:
+
+- A plain-language explanation of when and why the technique applies
+- A reusable template you can adapt to new problems
+- Annotated solutions to classic LeetCode problems
+- Complexity analysis
+
+<AccordionGroup>
+  <Accordion title="What problem types are covered?">
+    The current pages cover sliding window and bit manipulation. More techniques — two pointers, binary search, dynamic programming, graph traversal — will be added over time.
+  </Accordion>
+  <Accordion title="Which programming language are examples written in?">
+    All code examples use Python 3, matching the style of the source notes. The underlying patterns translate directly to any language.
+  </Accordion>
+  <Accordion title="How should I use these pages alongside LeetCode?">
+    Read the technique page to understand the pattern, then attempt the listed problems yourself before reading the annotated solutions. Struggling first produces significantly better retention.
+  </Accordion>
+</AccordionGroup>
+
+## Techniques in this section
+
+<CardGroup cols={2}>
+  <Card title="Sliding window" icon="arrow-right-arrow-left" href="/algo/sliding-window">
+    Solve substring and subarray problems in O(n) time using two pointers that define a moving window over the input.
+  </Card>
+  <Card title="Bit operations" icon="binary" href="/algo/bit-ops">
+    Manipulate individual bits to write fast, compact solutions for parity checks, state compression, and set operations.
+  </Card>
+</CardGroup>

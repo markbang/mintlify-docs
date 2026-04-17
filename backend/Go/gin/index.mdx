@@ -1,0 +1,236 @@
+---
+title: "Gin Web Framework: Building HTTP APIs in Go with Ease"
+description: "Get started with Gin, the most widely used Go web framework, covering routing, handlers, JSON responses, middleware, and how to run a minimal HTTP server."
+sidebarTitle: "Gin"
+---
+
+Gin is the most widely deployed HTTP framework in the Go ecosystem. It wraps Go's standard `net/http` package with a clean routing API, fast parameter extraction, and a middleware system that makes it straightforward to build production-grade REST APIs without writing boilerplate from scratch. If you are coming from Express, Flask, or similar frameworks, Gin will feel immediately familiar.
+
+<Note>
+Gin is intentionally minimal. It handles routing, middleware, and request/response helpers — everything else (database access, authentication logic, configuration) is up to you. That separation of concerns is a feature, not a gap.
+</Note>
+
+## Installation
+
+<Steps>
+  <Step title="Initialize a Go module">
+    Create a new directory for your project and initialize a module.
+
+    ```bash
+    mkdir myapi && cd myapi
+    go mod init myapi
+    ```
+  </Step>
+  <Step title="Add Gin as a dependency">
+    ```bash
+    go get github.com/gin-gonic/gin
+    ```
+  </Step>
+</Steps>
+
+## Your first Gin server
+
+The minimal Gin server needs fewer than ten lines of code. You create a router, register routes on it, and call `Run` to start listening.
+
+```go main.go
+package main
+
+import "github.com/gin-gonic/gin"
+
+func main() {
+    router := gin.Default()
+
+    router.GET("/ping", func(c *gin.Context) {
+        c.JSON(200, gin.H{
+            "message": "pong",
+        })
+    })
+
+    router.Run() // listens on :8080 by default
+}
+```
+
+Run this with `go run main.go` and hit `http://localhost:8080/ping`. You will get back:
+
+```json
+{ "message": "pong" }
+```
+
+<Tip>
+`gin.Default()` creates a router with two middleware already attached: a logger that prints each request, and a recovery handler that catches panics and returns a 500 instead of crashing the process. Use `gin.New()` if you want a blank router with no middleware.
+</Tip>
+
+## Core concepts
+
+### The router
+
+The router is the central object in every Gin application. You register HTTP method + path combinations on it, each paired with one or more handler functions.
+
+```go
+router := gin.Default()
+
+router.GET("/users", listUsers)
+router.POST("/users", createUser)
+router.GET("/users/:id", getUser)
+router.PUT("/users/:id", updateUser)
+router.DELETE("/users/:id", deleteUser)
+```
+
+### The context (`*gin.Context`)
+
+Every handler receives a `*gin.Context`. This single object gives you access to the request, path parameters, query parameters, request body, and all response-writing methods.
+
+<CodeGroup>
+
+```go Path parameters
+// Route: GET /users/:id
+func getUser(c *gin.Context) {
+    id := c.Param("id")
+    c.JSON(200, gin.H{"id": id})
+}
+```
+
+```go Query parameters
+// Route: GET /search?q=golang
+func search(c *gin.Context) {
+    query := c.Query("q")
+    defaultVal := c.DefaultQuery("limit", "10")
+    c.JSON(200, gin.H{"query": query, "limit": defaultVal})
+}
+```
+
+```go Binding JSON body
+type CreateUserRequest struct {
+    Name  string `json:"name"  binding:"required"`
+    Email string `json:"email" binding:"required,email"`
+}
+
+func createUser(c *gin.Context) {
+    var req CreateUserRequest
+    if err := c.ShouldBindJSON(&req); err != nil {
+        c.JSON(400, gin.H{"error": err.Error()})
+        return
+    }
+    // use req.Name, req.Email
+    c.JSON(201, gin.H{"name": req.Name})
+}
+```
+
+</CodeGroup>
+
+### Middleware
+
+Middleware in Gin is any function with the signature `func(*gin.Context)`. You attach middleware globally, to a router group, or to individual routes.
+
+```go main.go
+func AuthRequired() gin.HandlerFunc {
+    return func(c *gin.Context) {
+        token := c.GetHeader("Authorization")
+        if token == "" {
+            c.AbortWithStatusJSON(401, gin.H{"error": "unauthorized"})
+            return
+        }
+        // token is valid — continue to the next handler
+        c.Next()
+    }
+}
+
+func main() {
+    router := gin.Default()
+
+    // Public routes
+    router.GET("/ping", ping)
+
+    // Protected routes — all inherit AuthRequired middleware
+    api := router.Group("/api", AuthRequired())
+    {
+        api.GET("/users", listUsers)
+        api.POST("/users", createUser)
+    }
+
+    router.Run()
+}
+```
+
+<Warning>
+Always call either `c.Next()` or `c.Abort()` inside middleware. If you return without calling either, the request hangs. Use `c.AbortWithStatus` or `c.AbortWithStatusJSON` to stop the chain and send an error response.
+</Warning>
+
+### Response helpers
+
+Gin provides helpers for the most common response formats:
+
+<Tabs>
+  <Tab title="JSON">
+    ```go
+    c.JSON(200, gin.H{"message": "ok"})
+
+    // With a struct
+    type User struct {
+        ID   int    `json:"id"`
+        Name string `json:"name"`
+    }
+    c.JSON(200, User{ID: 1, Name: "Alice"})
+    ```
+  </Tab>
+  <Tab title="String">
+    ```go
+    c.String(200, "Hello, %s", "world")
+    ```
+  </Tab>
+  <Tab title="Redirect">
+    ```go
+    c.Redirect(302, "https://example.com")
+    ```
+  </Tab>
+  <Tab title="File">
+    ```go
+    c.File("/path/to/file.pdf")
+    ```
+  </Tab>
+</Tabs>
+
+## Putting it all together
+
+Here is a more complete example showing route groups, a middleware, and structured JSON responses:
+
+```go main.go
+package main
+
+import (
+    "net/http"
+
+    "github.com/gin-gonic/gin"
+)
+
+type User struct {
+    ID   int    `json:"id"`
+    Name string `json:"name"`
+}
+
+var users = []User{
+    {ID: 1, Name: "Alice"},
+    {ID: 2, Name: "Bob"},
+}
+
+func main() {
+    router := gin.Default()
+
+    router.GET("/ping", func(c *gin.Context) {
+        c.JSON(http.StatusOK, gin.H{"message": "pong"})
+    })
+
+    v1 := router.Group("/v1")
+    {
+        v1.GET("/users", func(c *gin.Context) {
+            c.JSON(http.StatusOK, users)
+        })
+    }
+
+    router.Run(":8080")
+}
+```
+
+<Tip>
+Use `router.Run(":8080")` to bind to a specific port explicitly. The default (no argument) also binds to `:8080`, but being explicit makes the port easier to find when you read the code later.
+</Tip>

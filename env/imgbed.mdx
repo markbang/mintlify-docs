@@ -1,0 +1,54 @@
+---
+title: "Image Hosting: OSS and CDN Image Bed Setup Guide"
+description: "Configure an image hosting stack for your blog using Qiniu OSS with Duoji CDN, PicGo for uploads, and ShareX for screenshots — all within free tiers."
+sidebarTitle: "Image Hosting"
+---
+
+Choosing an image hosting solution for a personal blog involves balancing cost, performance, reliability, and ease of upload. After evaluating a range of options, the recommended stack for this knowledge base is **Qiniu Cloud OSS** as the origin store combined with **Duoji Cloud CDN** for delivery. Both offer large free tiers and full HTTPS support, making them practical for low-to-medium traffic personal sites.
+
+## The recommended stack
+
+<CardGroup cols={3}>
+  <Card title="Qiniu OSS" icon="database">
+    Object storage as the image origin. Large free tier, reliable infrastructure, supports custom domains.
+  </Card>
+  <Card title="Duoji CDN" icon="globe">
+    Content delivery network for fast image serving. Free quota sufficient for personal blog traffic.
+  </Card>
+  <Card title="PicGo" icon="upload">
+    Desktop upload tool that integrates directly with Qiniu and other OSS providers. One-click upload with clipboard support.
+  </Card>
+</CardGroup>
+
+## Image types and optimisation strategy
+
+Blog images generally fall into two categories, each with a different optimisation approach:
+
+**Screenshots** — These make up the majority of blog images. Use [ShareX](https://getsharex.com/) to capture and compress screenshots automatically before uploading. ShareX can reduce file size significantly without visible quality loss.
+
+**Original photos and illustrations** — Less frequent but larger. Compress these manually using Google's image compression tools (Squoosh) before uploading to keep bandwidth consumption low.
+
+<Tip>Reducing image file size at upload time is far more effective than relying on CDN optimisation after the fact. A well-compressed 80 KB image will always load faster than a 600 KB original, regardless of CDN configuration.</Tip>
+
+## Upload workflow
+
+<Steps>
+  <Step title="Configure PicGo">
+    Download [PicGo](https://picgo.github.io/PicGo-Doc/) and configure it with your Qiniu OSS credentials: Access Key, Secret Key, bucket name, and custom CDN domain.
+  </Step>
+  <Step title="Capture screenshots with ShareX">
+    Set ShareX to automatically compress screenshots on capture. Drag the resulting file into PicGo or use the clipboard integration to upload in one step.
+  </Step>
+  <Step title="Upload and copy the URL">
+    PicGo uploads the image and copies the CDN URL to your clipboard. Paste it directly into your Markdown file.
+  </Step>
+</Steps>
+
+## Future architecture plan
+
+The current single-CDN setup will eventually expand to two CDN providers, with images randomly distributed between them using both providers' free quotas. The origin will remain Qiniu OSS. Additional security measures — hotlink protection, rate limiting, and spending caps — are planned to guard against traffic hijacking and unexpected bills.
+
+## Related guides
+
+- [PicGo documentation](https://picgo.github.io/PicGo-Doc/)
+- [CDN configuration guide](/env/cdn) — how to set up split domestic/international routing with Cloudflare for SaaS

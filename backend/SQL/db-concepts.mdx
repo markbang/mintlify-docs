@@ -1,0 +1,383 @@
+---
+title: "Database Concepts: Theory, Design, and Advanced SQL"
+description: "Relational database theory covering normalization, integrity constraints, views, stored procedures, triggers, transaction recovery, and query optimization."
+sidebarTitle: "DB Concepts"
+---
+
+Understanding databases at the conceptual level — not just how to write queries, but why the rules exist — makes you dramatically more effective when designing schemas, debugging strange behavior, or reasoning about performance. This page covers the theoretical foundations and advanced SQL features that underpin every relational database system.
+
+## The four fundamental concepts
+
+Every database system rests on four concepts that are worth keeping clearly distinct:
+
+| Concept | Definition |
+|---------|-----------|
+| **Data** | Raw facts and figures stored in the system |
+| **Database (DB)** | A large, organized, shared collection of data stored on a computer |
+| **DBMS** | The software that manages, stores, and retrieves that data (MySQL is a DBMS) |
+| **Database system** | The combination of the database, the DBMS, the application programs, and the administrators who manage it |
+
+A database is not just a collection of data — it is organized, long-lived, and shared. The DBMS enforces that organization through schemas, constraints, and access control.
+
+## Three-schema architecture
+
+Relational databases expose data through three levels of abstraction, which give applications independence from the physical storage details:
+
+<Steps>
+  <Step title="External schema (view level)">
+    What individual users and applications see. A user might see a `VIEW` that joins several tables — they never know or care about the underlying structure. This is also called the **outer schema**.
+  </Step>
+  <Step title="Conceptual schema (logical level)">
+    The logical structure of the entire database: all tables, columns, constraints, and relationships. This is what you work with when you write DDL. Neither physical storage locations nor application-level views concern this layer.
+  </Step>
+  <Step title="Internal schema (physical level)">
+    How data is physically stored on disk — the actual file formats, index structures, and storage pages. MySQL's InnoDB implements this layer internally; you interact with it only through performance tuning.
+  </Step>
+</Steps>
+
+This separation is what gives you **data independence**: changing how data is stored (internal schema) does not require rewriting application code (external schema).
+
+## Relational model fundamentals
+
+The relational model was proposed by E.F. Codd at IBM in 1970 and remains the theoretical foundation of every SQL database.
+
+### Key properties of a relation (table)
+
+1. Every column is homogeneous — all values in a column come from the same domain.
+2. Different columns may come from the same domain but must have different names.
+3. Column order is irrelevant; rows can be stored in any order.
+4. No two rows can have identical values for all candidate keys.
+5. Every value in a cell must be atomic (indivisible — no arrays or nested structures).
+
+### Integrity constraints
+
+Three types of integrity constraints form the backbone of relational correctness:
+
+<CardGroup cols={3}>
+  <Card title="Entity integrity" icon="key">
+    A primary key column cannot contain NULL. Every row must be uniquely identifiable.
+  </Card>
+  <Card title="Referential integrity" icon="link">
+    A foreign key value must either be NULL or match an existing primary key in the referenced table.
+  </Card>
+  <Card title="User-defined integrity" icon="user-check">
+    Application-specific constraints: CHECK constraints, domain restrictions, and business rules.
+  </Card>
+</CardGroup>
+
+When a referential integrity violation would occur, the DBMS can respond in three ways:
+
+| Strategy | Effect |
+|----------|--------|
+| `NO ACTION` (default) | Reject the operation that would cause the violation |
+| `CASCADE` | Propagate the change: deleting a parent row also deletes child rows |
+| `SET NULL` | Set the foreign key in child rows to NULL when the parent is deleted |
+
+## SQL: the four functions
+
+SQL serves four distinct roles:
+
+| Function | Purpose | Key statements |
+|----------|---------|----------------|
+| **DDL** — Data Definition | Define and modify schema | `CREATE`, `ALTER`, `DROP` |
+| **DML** — Data Manipulation | Insert, update, delete rows | `INSERT`, `UPDATE`, `DELETE` |
+| **DQL** — Data Query | Retrieve data | `SELECT` |
+| **DCL** — Data Control | Manage permissions | `GRANT`, `REVOKE` |
+
+## Views
+
+A view is a virtual table defined by a stored `SELECT` statement. The view definition is stored; the data is not — it is pulled from the underlying base tables every time the view is queried.
+
+```sql
+-- Create a view
+CREATE VIEW student_grades AS
+SELECT s.StudentNo, s.StudentName, sub.SubjectName, r.StudentResult
+FROM student s
+INNER JOIN result r    ON s.StudentNo  = r.StudentNo
+INNER JOIN subject sub ON r.SubjectNo  = sub.SubjectNo;
+
+-- Query the view like a table
+SELECT * FROM student_grades WHERE StudentResult > 90;
+
+-- Drop a view
+DROP VIEW student_grades;
+
+-- Drop a view and any views derived from it
+DROP VIEW student_grades CASCADE;
+```
+
+### Why use views?
+
+1. **Simplify queries** — hide complex joins behind a clean interface.
+2. **Multiple perspectives** — different users can see the same data shaped differently.
+3. **Logical independence** — applications query the view; schema changes to the base tables are transparent as long as the view definition still works.
+4. **Security** — grant users access to a view without exposing sensitive columns in the underlying table.
+
+### View update restrictions
+
+You cannot update a view if any of the following are true:
+
+- The view is derived from more than one base table.
+- The view includes a column that is an expression or constant (not a direct column reference).
+- The view uses aggregate functions (`SUM`, `AVG`, etc.).
+- The view definition includes `GROUP BY`, `DISTINCT`, or a nested subquery that references the same base table.
+
+<Note>
+When in doubt, prefer updating base tables directly. Views are primarily for reading; write operations should target the actual tables.
+</Note>
+
+## Security and access control
+
+### The two access control models
+
+**Discretionary Access Control (DAC):** Users own objects and can grant access to others. MySQL's `GRANT`/`REVOKE` system implements DAC.
+
+**Mandatory Access Control (MAC):** Every object has a security level; users can only access objects at or below their clearance. MAC is more rigid — typical in government or defense systems.
+
+### Granting and revoking privileges
+
+```sql
+-- Grant SELECT and INSERT on a specific table
+GRANT SELECT, INSERT ON school.student TO alice;
+
+-- Grant all privileges on all tables, with the ability to re-grant
+GRANT ALL PRIVILEGES ON *.* TO alice WITH GRANT OPTION;
+
+-- Revoke privileges
+REVOKE ALL PRIVILEGES ON *.* FROM alice;
+
+-- Revoke and cascade to any grants alice made to others
+REVOKE ALL PRIVILEGES ON *.* FROM alice CASCADE;
+```
+
+### Roles
+
+A role is a named bundle of privileges. Assign the role to multiple users instead of granting privileges individually:
+
+```sql
+-- Create a role
+CREATE ROLE readonly_analyst;
+
+-- Grant privileges to the role
+GRANT SELECT ON school.* TO readonly_analyst;
+
+-- Assign the role to a user
+GRANT readonly_analyst TO bob;
+
+-- Revoke the role
+REVOKE readonly_analyst FROM bob;
+```
+
+### Using views for security
+
+Views can hide sensitive columns entirely:
+
+```sql
+-- Expose student names and grades but not passwords or personal info
+CREATE VIEW public_grades AS
+SELECT StudentName, SubjectName, StudentResult
+FROM student s
+JOIN result r    ON s.StudentNo  = r.StudentNo
+JOIN subject sub ON r.SubjectNo  = sub.SubjectNo;
+
+GRANT SELECT ON public_grades TO external_reporter;
+```
+
+## Stored procedures and functions
+
+Stored procedures are SQL code blocks stored in the database and executed by name. They reduce round-trips, enforce business logic at the database level, and can be called from any client.
+
+### Stored procedure
+
+```sql
+DELIMITER $$
+
+CREATE PROCEDURE delete_student(IN p_sno CHAR(9))
+BEGIN
+    DELETE FROM student WHERE StudentNo = p_sno;
+END$$
+
+DELIMITER ;
+
+-- Execute
+CALL delete_student('201215122');
+
+-- Remove
+DROP PROCEDURE delete_student;
+```
+
+### Stored function
+
+A function is like a procedure but must return a value and can be used inside a `SELECT`:
+
+```sql
+DELIMITER //
+
+CREATE FUNCTION get_student_name(f_sno CHAR(9))
+RETURNS CHAR(20) DETERMINISTIC
+COMMENT 'Returns the name of a student given their ID'
+BEGIN
+    RETURN (SELECT StudentName FROM student WHERE StudentNo = f_sno);
+END //
+
+DELIMITER ;
+
+-- Use in a query
+SELECT get_student_name('201215123');
+SELECT get_student_name(StudentNo) FROM student;
+
+-- Remove
+DROP FUNCTION get_student_name;
+```
+
+| | Procedure | Function |
+|--|-----------|----------|
+| Returns a value | Optional (via OUT params) | Required |
+| Can be used in SELECT | No | Yes |
+| Transaction control | Yes | Limited |
+
+## Triggers
+
+A trigger is code that runs automatically when a specific event (`INSERT`, `UPDATE`, or `DELETE`) occurs on a table. Unlike stored procedures, triggers cannot be called directly — they fire in response to table events.
+
+```sql
+DELIMITER $$
+
+CREATE TRIGGER before_student_insert
+BEFORE INSERT ON student
+FOR EACH ROW
+BEGIN
+    -- Normalize the name to uppercase before storing
+    SET NEW.StudentName = UPPER(NEW.StudentName);
+END$$
+
+DELIMITER ;
+
+-- Remove a trigger
+DROP TRIGGER before_student_insert ON student;
+```
+
+Trigger execution order:
+1. `BEFORE` triggers on the table
+2. The triggering SQL statement itself
+3. `AFTER` triggers on the table
+
+<Warning>
+Triggers add invisible side effects to table operations. They can make debugging difficult and slow down bulk inserts and updates. Use them sparingly and document them clearly.
+</Warning>
+
+## Normalization
+
+Normalization is the process of organizing a schema to minimize redundancy and prevent update anomalies (situations where a single real-world fact must be updated in multiple rows).
+
+### The four normal forms
+
+<Tabs>
+  <Tab title="1NF">
+    **Rule:** Every attribute must be atomic — no multi-valued attributes, no repeating groups.
+
+    If a cell contains a comma-separated list, the table violates 1NF. Split the multi-valued attribute into its own table.
+
+    Practically, any table with properly typed columns and no arrays in cells satisfies 1NF.
+  </Tab>
+  <Tab title="2NF">
+    **Rule:** Satisfies 1NF, and every non-key attribute fully depends on the entire primary key (no partial dependencies).
+
+    Partial dependency only occurs when the primary key is composite. If attribute C depends only on part A of primary key (A, B), that is a partial dependency and violates 2NF.
+
+    **Example:** Given R = (A, B, C, D) with F = (A → C, AD → B). The candidate key is AD. C depends only on A (not the full key AD), so R is **not** in 2NF.
+  </Tab>
+  <Tab title="3NF">
+    **Rule:** Satisfies 2NF, and no non-key attribute transitively depends on the primary key.
+
+    Transitive dependency: if A → B and B → C, then C transitively depends on A. If C is a non-key attribute and B is also a non-key attribute, this violates 3NF.
+
+    **Example:** Given R = (A, B, C, D) with F = (AB → C, C → D). Key is AB. D depends on C, and C is a non-key attribute — so D transitively depends on AB. R is **not** in 3NF.
+  </Tab>
+  <Tab title="BCNF">
+    **Rule:** For every functional dependency X → Y in R, X must be a superkey.
+
+    BCNF is stricter than 3NF. A relation in 3NF can still violate BCNF if a prime attribute (part of a candidate key) transitively depends on another candidate key.
+
+    Any relation in BCNF is also in 3NF. Any relation in 3NF is also in 2NF.
+  </Tab>
+</Tabs>
+
+<Note>
+Real-world databases often violate normal forms intentionally. Denormalization (adding redundant columns to avoid joins) is a valid performance optimization. The important thing is to normalize first, then denormalize deliberately with a clear reason.
+</Note>
+
+## Transaction recovery
+
+Even with perfect application code, failures happen: power loss, hardware failure, software bugs. The recovery subsystem ensures that the database can return to a consistent state after any failure.
+
+### Types of failure
+
+| Type | Description |
+|------|-------------|
+| Transaction failure | A single transaction aborts due to a deadlock, constraint violation, or application error |
+| System failure | The server crashes; all in-memory data is lost, but disk data survives |
+| Media failure | A disk fails; some or all persistent data is lost |
+
+### Recovery mechanisms
+
+**Write-ahead logging (WAL):** Before any change is written to the database, the change is first written to a log file. This ensures that even if the process crashes mid-write, the log captures what was intended.
+
+The principle: **always write the log before writing the database.** If you write the database first and crash before writing the log, the change is permanently unrecoverable. If you write the log first and crash before writing the database, the recovery system can replay the log.
+
+**UNDO and REDO:**
+
+- **UNDO** a transaction: scan the log backward, reverse every change made by the transaction.
+- **REDO** a transaction: scan the log forward, re-apply every change made by the committed transaction.
+
+### Recovery steps by failure type
+
+<Tabs>
+  <Tab title="Transaction failure">
+    The recovery system scans the log backward and applies the inverse of each logged operation for the aborted transaction. No manual intervention is needed — InnoDB handles this automatically.
+  </Tab>
+  <Tab title="System failure">
+    On restart:
+    1. Identify all transactions that committed before the crash → place in the REDO queue.
+    2. Identify all transactions that were in progress when the crash occurred → place in the UNDO queue.
+    3. UNDO the incomplete transactions.
+    4. REDO the committed transactions whose changes may not have reached disk.
+  </Tab>
+  <Tab title="Media failure">
+    1. Restore the most recent backup (the last consistent snapshot of the database).
+    2. Replay the log files from the backup point forward to re-apply all committed transactions that occurred after the backup was taken.
+  </Tab>
+</Tabs>
+
+## Database design phases
+
+Designing a database from scratch follows a structured process:
+
+<Steps>
+  <Step title="Requirements analysis">
+    Gather information about the data the system needs to store, the operations users need to perform, and the security and integrity requirements. The output is a requirements document, not SQL.
+  </Step>
+  <Step title="Conceptual design">
+    Model the domain using an Entity-Relationship (E-R) diagram. Entities become tables, attributes become columns, and relationships become foreign keys or junction tables.
+
+    E-R notation: rectangles for entities, ovals for attributes, diamonds for relationships.
+
+    Relationship types: one-to-one (1:1), one-to-many (1:N), many-to-many (M:N).
+  </Step>
+  <Step title="Logical design">
+    Convert the E-R model into a relational schema. Each entity becomes a table. Many-to-many relationships require a junction table. Apply normalization to remove redundancy.
+  </Step>
+  <Step title="Physical design">
+    Decide on storage structures, index strategies, and partitioning. The goal is to meet the performance requirements identified in the requirements analysis. Evaluate trade-offs between query speed, write throughput, and storage cost.
+  </Step>
+  <Step title="Implementation">
+    Write the DDL to create the schema. Load initial data. Write application code and stored procedures.
+  </Step>
+  <Step title="Operation and maintenance">
+    Monitor query performance with `EXPLAIN`. Add or remove indexes based on real query patterns. Handle schema migrations as requirements change.
+  </Step>
+</Steps>
+
+<Tip>
+The E-R diagram proposed by P.P.S. Chen (1976) is still the standard notation for conceptual database design. If you are working with others on a schema, drawing an E-R diagram first saves hours of misunderstanding later.
+</Tip>

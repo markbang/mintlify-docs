@@ -1,0 +1,302 @@
+---
+title: "Supervisor: Process Manager for Unix/Linux Services"
+description: "Install and configure Supervisor to run and auto-restart long-lived processes on Linux. Covers config syntax, app examples, log management, and troubleshooting."
+---
+
+Supervisor is a process management tool written in Python that monitors and controls processes on Unix and Linux systems. When a managed process crashes, Supervisor automatically restarts it. You get structured log rotation, a web management UI, and a clean INI-based configuration format — all without writing custom systemd unit files for every service. It is particularly well-suited for running Python web apps, Node.js servers, Celery workers, and any other long-lived background process.
+
+## Installation
+
+<Tabs>
+  <Tab title="Ubuntu/Debian">
+    ```bash
+    sudo apt update
+    sudo apt install supervisor
+    ```
+  </Tab>
+  <Tab title="CentOS/RHEL">
+    ```bash
+    sudo yum install supervisor
+    ```
+  </Tab>
+  <Tab title="pip">
+    ```bash
+    pip install supervisor
+    ```
+  </Tab>
+</Tabs>
+
+## Configuration files
+
+The main configuration file lives at `/etc/supervisor/supervisord.conf`. Individual program configurations belong in `/etc/supervisor/conf.d/*.conf` — one file per program is the recommended pattern.
+
+### Basic program block
+
+```ini
+[program:myapp]
+command=/usr/bin/python /path/to/app.py    ; Command to run
+directory=/path/to/                        ; Working directory
+user=www-data                              ; Run as this user
+autostart=true                             ; Start with Supervisor
+autorestart=true                           ; Restart on crash
+startsecs=10                               ; Must run 10s to be considered started
+startretries=3                             ; Retry up to 3 times on failure
+redirect_stderr=true                       ; Merge stderr into stdout log
+stdout_logfile=/var/log/myapp.log         ; Log file path
+stdout_logfile_maxbytes=50MB               ; Rotate at 50 MB
+stdout_logfile_backups=10                  ; Keep 10 rotated files
+environment=PATH="/usr/local/bin"          ; Environment variables
+```
+
+---
+
+## Service management
+
+### Controlling Supervisor itself
+
+```bash
+# Start
+sudo systemctl start supervisor
+
+# Stop
+sudo systemctl stop supervisor
+
+# Restart
+sudo systemctl restart supervisor
+
+# Status
+sudo systemctl status supervisor
+
+# Enable on boot
+sudo systemctl enable supervisor
+```
+
+### Managing individual programs
+
+```bash
+# Reload config after editing a .conf file
+sudo supervisorctl reread
+sudo supervisorctl update
+
+# Start a program
+sudo supervisorctl start myapp
+
+# Stop a program
+sudo supervisorctl stop myapp
+
+# Restart a program
+sudo supervisorctl restart myapp
+
+# Status of all programs
+sudo supervisorctl status
+
+# Status of one program
+sudo supervisorctl status myapp
+
+# Start / stop / restart all
+sudo supervisorctl start all
+sudo supervisorctl stop all
+sudo supervisorctl restart all
+
+# Follow logs
+sudo supervisorctl tail -f myapp
+
+# Clear logs
+sudo supervisorctl clear myapp
+```
+
+<Note>Always run `supervisorctl reread && supervisorctl update` after creating or modifying a `.conf` file in `/etc/supervisor/conf.d/`. `reread` parses the files; `update` applies the changes without restarting other programs.</Note>
+
+---
+
+## Configuration examples
+
+<Tabs>
+  <Tab title="Flask app">
+    ```ini
+    [program:flask_app]
+    command=/usr/bin/python3 /home/user/app/run.py
+    directory=/home/user/app
+    user=www-data
+    autostart=true
+    autorestart=true
+    startsecs=5
+    startretries=3
+    redirect_stderr=true
+    stdout_logfile=/var/log/supervisor/flask_app.log
+    environment=FLASK_ENV="production",SECRET_KEY="your-secret"
+    ```
+  </Tab>
+  <Tab title="Node.js">
+    ```ini
+    [program:nodejs_app]
+    command=/usr/bin/node /home/user/app/server.js
+    directory=/home/user/app
+    user=nodejs
+    autostart=true
+    autorestart=true
+    redirect_stderr=true
+    stdout_logfile=/var/log/supervisor/nodejs_app.log
+    environment=NODE_ENV="production"
+    ```
+  </Tab>
+  <Tab title="Celery worker">
+    ```ini
+    [program:celery_worker]
+    command=/home/user/venv/bin/celery -A myapp worker --loglevel=info
+    directory=/home/user/myapp
+    user=celery
+    numprocs=1
+    autostart=true
+    autorestart=true
+    startsecs=10
+    stopwaitsecs=600
+    stopasgroup=true
+    killasgroup=true
+    redirect_stderr=true
+    stdout_logfile=/var/log/celery/worker.log
+    ```
+  </Tab>
+</Tabs>
+
+### Process groups
+
+Group related programs so you can start and stop them together:
+
+```ini
+[group:myproject]
+programs=web,worker,beat
+priority=999
+
+[program:web]
+command=/usr/bin/gunicorn myapp:app
+; ...
+
+[program:worker]
+command=/usr/bin/celery worker
+; ...
+
+[program:beat]
+command=/usr/bin/celery beat
+; ...
+```
+
+Then control the whole group with `supervisorctl start myproject:*`.
+
+---
+
+## Log management
+
+```ini
+[program:myapp]
+stdout_logfile=/var/log/myapp/stdout.log
+stdout_logfile_maxbytes=50MB        ; Rotate at 50 MB
+stdout_logfile_backups=10           ; Keep 10 rotated copies
+stderr_logfile=/var/log/myapp/stderr.log
+stderr_logfile_maxbytes=50MB
+stderr_logfile_backups=10
+```
+
+---
+
+## Web interface
+
+Enable the built-in HTTP management UI by adding this to `supervisord.conf`:
+
+```ini
+[inet_http_server]
+port=127.0.0.1:9001
+username=admin
+password=password
+```
+
+Then open `http://localhost:9001` in your browser.
+
+<Warning>Bind the web interface to `127.0.0.1`, not `0.0.0.0`, unless you have authentication and network-level access controls in place. The web UI provides full control over all managed processes.</Warning>
+
+---
+
+## Graceful shutdown
+
+```ini
+[program:myapp]
+stopsignal=TERM        ; Send SIGTERM first
+stopwaitsecs=10        ; Wait 10s, then SIGKILL
+stopasgroup=true       ; Stop the entire process group
+killasgroup=true       ; Kill the entire process group
+```
+
+---
+
+## Multiple process instances
+
+Scale a single program definition to multiple instances:
+
+```ini
+[program:worker]
+command=/usr/bin/python worker.py
+process_name=%(program_name)s_%(process_num)02d
+numprocs=4             ; Start 4 worker processes
+autostart=true
+autorestart=true
+```
+
+---
+
+## Troubleshooting
+
+### Checking logs
+
+```bash
+# Supervisor's own log
+sudo tail -f /var/log/supervisor/supervisord.log
+
+# A specific program's log
+sudo tail -f /var/log/supervisor/myapp.log
+
+# Via supervisorctl
+sudo supervisorctl tail -f myapp
+```
+
+### Common issues
+
+**Process fails to start:**
+- Verify the command path is correct (`which python3`).
+- Check that the user has permission to execute the command.
+- Look in the program's log file for the actual error.
+
+**Process restarts repeatedly:**
+- Increase `startsecs` — the process may be exiting before the timer expires.
+- Check application-level errors in the log.
+
+**Config changes not taking effect:**
+```bash
+sudo supervisorctl reread
+sudo supervisorctl update
+```
+
+---
+
+## Best practices
+
+1. One config file per program — easier to manage and version-control.
+2. Set reasonable log rotation limits to prevent disk exhaustion.
+3. Run programs as a dedicated non-root user.
+4. Group related programs for batch management.
+5. Store environment variables in the config, not hardcoded in the application.
+6. Combine with a monitoring system (Prometheus, Grafana) for alerting.
+
+## Alternatives
+
+| Tool | Best for |
+|------|----------|
+| **systemd** | System-level services on modern Linux |
+| **PM2** | Node.js process management |
+| **circus** | Python process management with ZeroMQ |
+| **monit** | Lightweight monitoring with restart on resource thresholds |
+
+## Reference resources
+
+- [Supervisor official documentation](http://supervisord.org/)
+- [Configuration file reference](http://supervisord.org/configuration.html)
+- [Detailed blog tutorial](https://bangwu.top/posts/supervisor)

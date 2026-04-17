@@ -1,0 +1,89 @@
+---
+title: "Starship — Cross-Shell Prompt Setup for Windows and More"
+description: "Install and configure Starship, the fast cross-shell prompt, for PowerShell and CMD on Windows using Scoop, clink, and preset themes."
+sidebarTitle: "Starship"
+---
+
+Starship is a minimal, blazing-fast shell prompt written in Rust. It works in PowerShell, CMD, zsh, bash, fish, and more, showing the context you care about — git branch, language version, exit status — without slowing your terminal down. The configuration is a single TOML file, and an extensive collection of community presets means you can go from install to a beautiful prompt in minutes.
+
+## Installation
+
+```bash
+scoop install starship
+```
+
+After installing, set the command timeout to avoid slowdowns in large repositories:
+
+```bash
+starship config command_timeout 3600
+```
+
+<Note>
+  The `command_timeout` increase addresses a [known issue](https://github.com/starship/starship/issues/5985) where Starship can appear to hang in large monorepos or slow network drives.
+</Note>
+
+## Configure PowerShell
+
+<Steps>
+  <Step title="Find your PowerShell profile path">
+    Run the following in a PowerShell session to print the profile file path:
+
+    ```powershell
+    $PROFILE
+    # C:\Users\YourName\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1
+    ```
+  </Step>
+  <Step title="Add the Starship initializer">
+    Open the profile file in your editor and add:
+
+    ```powershell
+    Invoke-Expression (&starship init powershell)
+    ```
+  </Step>
+  <Step title="Restart PowerShell">
+    Close and reopen your terminal. The Starship prompt should appear.
+  </Step>
+</Steps>
+
+## Configure CMD
+
+Starship uses [clink](https://chrisant996.github.io/clink/) to integrate with the Windows CMD shell.
+
+<Warning>
+  Installing clink via Scoop may not include the **Enhanced default settings** feature, which is required for syntax highlighting. If you need syntax highlighting, download clink directly from the [GitHub releases page](https://github.com/chrisant996/clink/releases) instead.
+</Warning>
+
+<Steps>
+  <Step title="Open the clink Starship Lua script">
+    ```bash
+    code %LocalAppData%\clink\starship.lua
+    ```
+  </Step>
+  <Step title="Write the initializer">
+    Add this single line to the file:
+
+    ```lua
+    load(io.popen('starship init cmd'):read("*a"))()
+    ```
+  </Step>
+  <Step title="Enable clink autorun">
+    ```bash
+    clink autorun install
+    clink set prompt.transient always
+    ```
+  </Step>
+</Steps>
+
+## Themes and presets
+
+Starship ships with a library of community presets. To apply the Bracketed Segments preset:
+
+```bash
+starship preset bracketed-segments -o ~/.config/starship.toml
+```
+
+Browse all presets at [starship.rs/presets](https://starship.rs/presets/).
+
+<Tip>
+  Many presets require a [Nerd Font](https://www.nerdfonts.com/) to render the special glyphs correctly. Install one and set it as your terminal's font before applying a glyph-heavy preset.
+</Tip>

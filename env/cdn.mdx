@@ -1,0 +1,226 @@
+---
+title: "CDN: Global Delivery with Cloudflare for SaaS and R2"
+description: "Set up a global CDN with Cloudflare R2 as origin storage, CNAME-based routing via Cloudflare for SaaS, Workers for access control, and automated SSL renewal."
+sidebarTitle: "CDN"
+---
+
+Running a CDN that serves traffic cheaply to both domestic Chinese users and international visitors requires some ingenuity. The strategy used here splits DNS resolution by region — domestic users hit a Chinese CDN provider (e.g., Tencent Cloud CDN), while international users are served via Cloudflare — all pointing at the same origin storage. This setup improves TTFB, reduces costs by staying within free tiers, and keeps HTTPS working everywhere.
+
+The architecture below is adapted from [eallion.com/cdn-cname-cloudflare](https://www.eallion.com/cdn-cname-cloudflare/).
+
+## Free tier summary
+
+Before starting, verify the free allocations from each provider:
+
+| Service | Free tier |
+|---------|-----------|
+| DNSPod (free plan) | Split-region DNS resolution |
+| Tencent Cloud COS | 50 GB/month; 2 million requests |
+| Tencent Cloud CDN | 10 GB/month |
+| Cloudflare CDN | Unlimited normal usage |
+| Cloudflare R2 | 10 GB/month; 1M/10M requests |
+| Backblaze B2 | 10 GB/month; free egress via Cloudflare ([bandwidth alliance](https://www.backblaze.com/cloud-storage/integrations)) |
+
+<Note>Cloudflare for SaaS allows 100 custom hostnames per account for free; additional hostnames cost $0.10/month each.</Note>
+
+## Architecture overview
+
+The goal is: your CDN domain (e.g., `images.yourdomain.com`) CNAMEs to Cloudflare, Cloudflare routes the request through a Worker, and the Worker fetches the asset from R2.
+
+```
+User request → DNSPod (split by region)
+  ├── Domestic → Tencent CDN → Tencent COS (origin)
+  └── International → Cloudflare CDN → Cloudflare Worker → R2
+```
+
+---
+
+## Setting up Cloudflare R2 as origin
+
+<Steps>
+  <Step title="Create an R2 bucket">
+    Log in to the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **R2**, and create a bucket (e.g., `r2-blog-images`).
+  </Step>
+  <Step title="Attach a custom domain to the R2 bucket">
+    In R2 → your bucket → **Settings → Public access → Custom domains → Connect domain**, add a subdomain like `images.example.com` (where `example.com` is a domain already in your Cloudflare account). Cloudflare will automatically create the DNS record.
+  </Step>
+</Steps>
+
+---
+
+## Subscribing to Cloudflare for SaaS
+
+Cloudflare for SaaS lets you accept CNAME connections from domains that are **not** in your Cloudflare account, which is what makes the split-routing strategy work.
+
+<Steps>
+  <Step title="Enable custom hostnames">
+    In **Zones → example.com → SSL/TLS → Custom Hostnames**, click **Enable**. You can subscribe with PayPal.
+  </Step>
+  <Step title="Set the fallback origin">
+    After subscribing, set the **Fallback Origin** to `images.example.com` — the subdomain you connected to R2 in the previous step.
+  </Step>
+  <Step title="Add a custom hostname">
+    Click **Add Custom Hostname** and enter your production CDN domain (e.g., `images.yourdomain.com`). Use **TXT verification**.
+  </Step>
+  <Step title="Verify the domain">
+    Go to your DNS provider (e.g., DNSPod) and add the two TXT records Cloudflare provides. Wait until both **Certificate status** and **Hostname status** show **Active**.
+  </Step>
+  <Step title="Add the CNAME record">
+    Once all statuses are Active, add a CNAME record in DNSPod:
+    - **Name:** `images` (or whatever subdomain)
+    - **Value:** `images.example.com` (your Cloudflare fallback origin)
+    - Apply the appropriate split-region routing so international traffic uses this record.
+  </Step>
+</Steps>
+
+---
+
+## Creating a Worker to proxy R2
+
+R2 buckets are not directly publicly accessible through a custom hostname — you need a Worker to handle the requests.
+
+<Steps>
+  <Step title="Create a Worker">
+    In the Cloudflare dashboard, go to **Workers & Pages → Create application**. Choose any template and deploy it; you will replace the code next.
+  </Step>
+  <Step title="Replace the Worker code">
+    Click **Quick edit** and paste the following into `worker.js`, then save and deploy:
+
+    ```javascript
+    var worker_default = {
+      async fetch(request, env) {
+        if (request.method !== 'GET') {
+          return new Response('Only GET method allowed', { status: 405 });
+        }
+        const url = new URL(request.url);
+        const key = url.pathname.slice(1);
+        const object = await env.MY_BUCKET.get(key);
+        if (!object) {
+          return new Response('Object not found', { status: 404 });
+        }
+        const headers = new Headers();
+        object.writeHttpMetadata(headers);
+        headers.set('ETag', object.httpEtag);
+        return new Response(object.body, {
+          headers,
+        });
+      },
+    };
+    export { worker_default as default };
+    ```
+  </Step>
+  <Step title="Bind R2 to the Worker">
+    In the Worker's **Settings → Variables → R2 Bucket Bindings**, add a binding:
+    - **Variable name:** `MY_BUCKET`
+    - **R2 bucket:** select your bucket
+  </Step>
+  <Step title="Add a Workers Route">
+    Go back to **Zones → example.com**, then **Workers Routes → Add a Route**:
+    - **Route:** `images.yourdomain.com/*` (your production domain, NOT the Cloudflare source domain)
+    - **Worker:** select the Worker you just created
+    - **Environment:** Production
+  </Step>
+</Steps>
+
+You can now access R2 assets at `https://images.yourdomain.com/filename.jpg`.
+
+---
+
+## Proxying Backblaze B2 (optional)
+
+If you want a second storage provider as a fallback or to double your free quota, Backblaze B2 can be wired up similarly. Backblaze has a [bandwidth alliance](https://www.backblaze.com/cloud-storage/integrations) with Cloudflare, so egress from B2 to Cloudflare is free.
+
+The B2 Worker code is more involved because B2 uses S3-compatible authentication (AWS Signature V4). After creating the Worker with the B2 signing code, set these environment variables in the Worker settings:
+
+| Variable | Value |
+|----------|-------|
+| `ALLOW_LIST_BUCKET` | `true` |
+| `B2_APPLICATION_KEY` | Your B2 application key |
+| `B2_APPLICATION_KEY_ID` | Your B2 application key ID |
+| `B2_ENDPOINT` | e.g., `s3.us-west-004.backblazeb2.com` |
+| `BUCKET_NAME` | Your B2 bucket name |
+
+Then add a CNAME record pointing `b2.example.com` to the B2 bucket's S3 URL, configure it as a fallback origin, and add two Worker routes: `b2.example.com/*` and `images.yourdomain.com/*`.
+
+---
+
+## Automating SSL certificate renewal
+
+Chinese CDN providers (unlike Cloudflare) require you to manually upload SSL certificates. Since free certificates typically expire every 90 days, you can automate the renewal and upload with a Python script that uses the Duoji Cloud API.
+
+The script:
+1. Lists existing certificates via the API and deletes them
+2. Reads the new certificate files generated by 1Panel (or another ACME client)
+3. Uploads the new certificate
+4. Applies it to your CDN domain
+
+```python
+from hashlib import sha1
+import hmac
+import requests
+import json
+import urllib
+
+def dogecloud_api(api_path, data={}, json_mode=False):
+    """Call the Duoji Cloud API."""
+    access_key = ''  # Your DogeCloud AccessKey
+    secret_key = ''  # Your DogeCloud SecretKey
+
+    body = ''
+    mime = ''
+    if json_mode:
+        body = json.dumps(data)
+        mime = 'application/json'
+    else:
+        body = urllib.parse.urlencode(data)
+        mime = 'application/x-www-form-urlencoded'
+    sign_str = api_path + "\n" + body
+    signed_data = hmac.new(secret_key.encode('utf-8'), sign_str.encode('utf-8'), sha1)
+    sign = signed_data.digest().hex()
+    authorization = 'TOKEN ' + access_key + ':' + sign
+    response = requests.post('https://api.dogecloud.com' + api_path, data=body, headers={
+        'Authorization': authorization,
+        'Content-Type': mime
+    })
+    return response.json()
+
+# Delete existing certificates
+api = dogecloud_api('/cdn/cert/list.json')
+if api['code'] == 200:
+    for cert in api['data']['certs']:
+        ssl_next_id = cert['id']
+        dogecloud_api('/cdn/cert/delete.json', {'id': cert['id']})
+
+# Read new certificate files (paths from 1Panel)
+with open('/opt/1panel/apps/openresty/openresty/www/sites/xxxx/ssl/fullchain.pem') as f:
+    full = f.read()
+with open('/opt/1panel/apps/openresty/openresty/www/sites/xxxx/ssl/privkey.pem') as f:
+    priv = f.read()
+
+# Upload the new certificate
+api = dogecloud_api('/cdn/cert/upload.json', {
+    "note": f"auto-cert-{ssl_next_id}",
+    "cert": full,
+    "private": priv
+})
+if api['code'] == 200:
+    ssl_id = api['data']['id']
+
+# Apply the certificate to your CDN domain
+dogecloud_api('/cdn/domain/config.json?domain=cdn.example.com', {
+    'cert_id': ssl_id
+}, True)
+```
+
+<Tip>Schedule this script to run monthly using 1Panel's built-in cron task feature. Set it to run a few days before the certificate's expiry date to allow for retries.</Tip>
+
+<Warning>Never hardcode your `access_key` and `secret_key` directly in the script if you store it in version control. Use environment variables or a secrets manager instead.</Warning>
+
+---
+
+## Reference resources
+
+- [Original CDN setup guide by eallion.com](https://www.eallion.com/cdn-cname-cloudflare/)
+- [Cloudflare for SaaS documentation](https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/)
+- [Cloudflare R2 Workers API](https://developers.cloudflare.com/r2/api/workers/workers-api-usage/)
+- [Backblaze + Cloudflare Workers integration](https://www.backblaze.com/docs/cloud-storage-integrate-cloudflare-workers-with-backblaze-b2)

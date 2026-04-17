@@ -1,0 +1,85 @@
+---
+title: "Scoop — Windows Command-Line Package Manager Guide"
+description: "Install and configure Scoop, the Homebrew-style package manager for Windows, including aria2 acceleration, bucket management, proxy setup, and backups."
+sidebarTitle: "Scoop"
+---
+
+Scoop is a command-line package manager for Windows that installs programs into your home directory without requiring administrator privileges or cluttering the system with registry entries. If you have used Homebrew on macOS, Scoop fills the same role on Windows — you install apps with a single command and update them all with another.
+
+## Installation
+
+Follow the [official Scoop installation guide](https://scoop.sh/) to get Scoop set up. The installer is a single PowerShell command that bootstraps everything into `C:\Scoop` by default.
+
+## Configuration
+
+### Accelerate downloads with aria2
+
+Scoop can use `aria2` for multi-connection parallel downloads, which significantly speeds up large installs.
+
+```bash
+scoop install aria2
+scoop config aria2-warning-enabled false
+```
+
+### Set a proxy
+
+If you are behind a proxy, configure it so Scoop and aria2 route requests correctly.
+
+```bash
+scoop config proxy 127.0.0.1:10808
+```
+
+### Current configuration example
+
+Running `scoop config` shows all active settings:
+
+```bash
+scoop config
+# last_update           : 2025-03-26T10:11:34.7723777+08:00
+# gh_token              : *****
+# global_path           : C:\GlobalScoopApps
+# root_path             : C:\Scoop
+# proxy                 : 127.0.0.1:10808
+# scoop_repo            : https://github.com/ScoopInstaller/Scoop
+# scoop_branch          : master
+# aria2-warning-enabled : False
+```
+
+## Backup and restore
+
+You can export your entire Scoop state — installed buckets and apps — to a JSON file, then import it on a new machine.
+
+```bash
+# Export current apps and buckets
+scoop export > app.json
+
+# Restore from export (on a new machine)
+scoop import app.json
+```
+
+<Note>
+  The export includes bucket sources and app names but does not include your `scoop config` values. Re-apply proxy and other settings manually after restoring.
+</Note>
+
+## Apps not available in Scoop
+
+Some apps you might want are not packaged in any Scoop bucket. You will need to install these through their own installers:
+
+<CardGroup cols={2}>
+  <Card title="纯粹直播" icon="tv" href="https://github.com/liuchuancong/pure_live">
+    Open-source live stream viewer.
+  </Card>
+  <Card title="坚果云" icon="cloud" href="https://www.jianguoyun.com">
+    Chinese cloud sync service with WebDAV support.
+  </Card>
+  <Card title="火绒" icon="shield" href="https://huorong.cn">
+    Lightweight Chinese antivirus and security suite.
+  </Card>
+  <Card title="微信输入法" icon="keyboard" href="https://z.weixin.qq.com">
+    WeChat's own input method editor.
+  </Card>
+</CardGroup>
+
+<Tip>
+  Before installing any app manually, search the Scoop bucket directory at [scoop.sh](https://scoop.sh/) and the community buckets. Many apps that seem missing are available under a slightly different name or in the `extras` bucket.
+</Tip>

@@ -1,0 +1,97 @@
+---
+title: "Rclone — Cloud Storage Sync and Management Guide"
+description: "Use Rclone to copy, sync, and manage files across 40+ cloud storage providers with a unified command-line interface compatible with standard Unix tools."
+sidebarTitle: "Rclone"
+---
+
+Rclone is a command-line program for managing files on cloud storage. It wraps the APIs of over 40 providers — object storage, enterprise file services, consumer drives, and standard transfer protocols — behind a single consistent interface. Because it follows Unix POSIX conventions, you can use it the same way you use `rsync`, `cp`, `mv`, `ls`, and `cat`. A common use case is [syncing an object storage bucket as part of a CDN setup](https://base.bangwu.top/environment/CDN%E6%97%A5%E8%AE%B0.html).
+
+## Installation
+
+Download Rclone from the [official downloads page](https://rclone.org/downloads/). Windows users should add the Rclone directory to the `PATH` environment variable after extraction for convenient command-line access.
+
+## Configuration commands
+
+| Command | Description |
+|---|---|
+| `rclone config` | Add, remove, and manage remotes interactively |
+| `rclone config file` | Print the path of the configuration file |
+| `rclone config show` | Print the current configuration |
+
+The general command syntax is:
+
+```shell
+rclone [function] <remote:path> <remote:path> [flags]
+```
+
+## File operation commands
+
+| Command | Description |
+|---|---|
+| `rclone copy` | Copy files without deleting at destination |
+| `rclone move` | Move files; add `--delete-empty-src-dirs` to clean up empty source directories |
+| `rclone sync` | Make destination identical to source — only modifies the destination |
+| `rclone size` | Show disk usage of a remote path |
+| `rclone delete` | Delete files at a path |
+| `rclone purge` | Delete a path and all its contents |
+| `rclone mkdir` | Create a directory |
+| `rclone rmdir` | Remove an empty directory |
+| `rclone rmdirs` | Remove empty directories; use `--leave-root` to keep the root |
+| `rclone check` | Verify that source and destination match |
+| `rclone ls` | List all files with size and path |
+| `rclone lsl` | Like `ls` but also shows the upload time |
+| `rclone lsd` | List directories only |
+| `rclone lsf` | List both files and directories |
+
+## Useful flags
+
+| Flag | Description |
+|---|---|
+| `-n` / `--dry-run` | Simulate the operation without making changes |
+| `-P` / `--progress` | Show live transfer progress, refreshed every 500 ms |
+| `--cache-chunk-size 5M` | Upload chunk size; larger values are faster but use more memory |
+| `--onedrive-chunk-size 100M` | Raise OneDrive chunk size for gigabit connections (default 320 KB) |
+| `--drive-chunk-size 64M` | Raise Google Drive chunk size for gigabit connections (default 8 MB) |
+| `--transfers=N` | Number of parallel file transfers (default 4) |
+| `--config string` | Use a specific config file path |
+| `--ignore-errors` | Skip errors and continue |
+| `--size-only` | Compare by size only, skip hash checks |
+| `--drive-server-side-across-configs` | Server-side transfer between two remotes |
+
+## Logging
+
+Rclone has four log levels: `ERROR`, `NOTICE`, `INFO`, and `DEBUG`. By default, only `ERROR` and `NOTICE` are emitted.
+
+| Flag | Output |
+|---|---|
+| `-q` | `ERROR` only |
+| `-v` | `ERROR`, `NOTICE`, `INFO` |
+| `-vv` | All levels including `DEBUG` |
+| `--log-level LEVEL` | Set any level explicitly |
+
+## Filtering
+
+| Flag | Description |
+|---|---|
+| `--exclude` | Exclude files or directories matching a pattern |
+| `--include` | Include only files or directories matching a pattern |
+| `--filter` | Combined filter rules: prefix `+` to include, `-` to exclude |
+
+## Environment variables
+
+Every Rclone flag has a corresponding environment variable. Strip the `--` prefix, replace `-` with `_`, uppercase the result, and prepend `RCLONE_`. For example, `--min-size 50` becomes `RCLONE_MIN_SIZE=50`. Command-line flags always override environment variables.
+
+| Variable | Description |
+|---|---|
+| `RCLONE_CONFIG` | Path to a custom config file |
+| `RCLONE_CONFIG_PASS` | Password to auto-decrypt an encrypted config |
+| `RCLONE_RETRIES` | Retry count for failed uploads (default 3) |
+| `RCLONE_RETRIES_SLEEP` | Wait time between retries (units: s, m, h) |
+| `RCLONE_TRANSFERS` | Number of parallel uploads |
+| `RCLONE_CACHE_CHUNK_SIZE` | Upload chunk size (default 5 MB) |
+| `RCLONE_CACHE_CHUNK_TOTAL_SIZE` | Total local disk space for chunks (default 10 GB) |
+| `RCLONE_IGNORE_ERRORS=true` | Skip errors globally |
+
+<Tip>
+  Store sensitive values like `RCLONE_CONFIG_PASS` as environment variables rather than hardcoding them in scripts or the config file.
+</Tip>

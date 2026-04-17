@@ -1,0 +1,61 @@
+---
+title: "Go Language: A Practical Introduction for Backends"
+description: "Learn why Go suits backend work: performance advantages, concurrency model with goroutines, and a recommended learning path from syntax to real projects."
+sidebarTitle: "Go"
+---
+
+Go is a statically typed, compiled language built by Google that strikes a balance most languages miss: it runs nearly as fast as C, reads nearly as cleanly as Python, and handles concurrency as a first-class concern rather than an afterthought. If you are coming from Python and find yourself hitting performance ceilings or struggling to express concurrent workloads clearly, Go is worth your time.
+
+<Note>
+The learning path below reflects one person's real progression from zero Go knowledge to shipping a production backend. It is a suggestion, not a prescription — adapt it to your own pace and goals.
+</Note>
+
+## Why choose Go?
+
+Performance is often framed as a binary choice: either you write fast code in a hard language, or you write convenient code in a slow one. Go breaks that framing. Consider a simple tool written in Python that takes 10 minutes to write and runs in 1 second. The equivalent in C++ might take 20 minutes to write and run in 0.001 seconds. For a tool you run once, Python wins. But for a high-frequency service handling thousands of requests per second — or anything with real concurrency requirements — the runtime cost compounds fast.
+
+Go was designed with exactly that trade-off in mind. You get:
+
+<CardGroup cols={2}>
+  <Card title="Fast compilation" icon="bolt">
+    Go compiles to a native binary in seconds, not minutes. The feedback loop stays tight.
+  </Card>
+  <Card title="Built-in concurrency" icon="arrows-split-up-and-left">
+    Goroutines and channels are language primitives, not library add-ons. Concurrent code is idiomatic, not exotic.
+  </Card>
+  <Card title="Readable syntax" icon="code">
+    Go's syntax is intentionally small. If you know Python, you can read Go code on day one.
+  </Card>
+  <Card title="Single binary output" icon="cube">
+    Deploying a Go service means shipping one binary. No runtime, no dependency hell.
+  </Card>
+</CardGroup>
+
+## Recommended learning path
+
+<Steps>
+  <Step title="Master the basics">
+    Work through the official Go tour at [tour.go-zh.org](https://tour.go-zh.org/welcome/1) to get comfortable with types, functions, structs, interfaces, goroutines, and channels. Supplement with video content if you prefer a guided walkthrough.
+  </Step>
+  <Step title="Explore a framework">
+    Once you are comfortable with the language itself, try a web framework to see how Go handles real HTTP workloads. Gin is the most widely deployed option and has a shallow learning curve — see the [Gin guide](/backend/Go/gin) in this knowledge base.
+  </Step>
+  <Step title="Build something real">
+    The best way to solidify Go knowledge is to ship something. A REST API backed by a relational database (using Gorm for the ORM layer) is a natural first project. You will encounter Go's error handling patterns, struct tags, and middleware composition in a realistic context.
+  </Step>
+  <Step title="Go deeper">
+    After your first project, explore topics like context propagation, graceful shutdown, custom middleware, and profiling with `pprof`. The standard library is rich — most things you reach for a package to do can be done without one.
+  </Step>
+</Steps>
+
+## What's covered in this section
+
+<CardGroup cols={2}>
+  <Card title="Gin framework" icon="server" href="/backend/Go/gin">
+    Build HTTP APIs with routing, middleware, and JSON responses using the most popular Go web framework.
+  </Card>
+</CardGroup>
+
+<Tip>
+Go's official documentation at [pkg.go.dev](https://pkg.go.dev) is excellent. When you are unsure how a standard library package works, reading the source is usually faster than searching for a tutorial.
+</Tip>

@@ -1,0 +1,253 @@
+---
+title: "Tauri — Cross-Platform Desktop App Framework Guide"
+description: "Build desktop apps with Tauri: GitHub Actions CI/CD for automated releases, cross-platform matrix builds, changelog generation, and solving common Tauri issues."
+---
+
+Tauri is a framework for building cross-platform desktop applications using web technologies for the UI and Rust for the native backend. Unlike Electron, Tauri does not bundle Chromium — it uses the operating system's built-in WebView, which results in binaries that are typically under 10 MB. Real-world applications like [ChatWise](https://chatwise.app) and [HuLa](https://hulaspark.com/) already ship with Tauri in production.
+
+The promise is simple: write your UI once in any frontend framework you already know (Vue, React, Svelte, and so on), and build native apps for Windows, macOS, and Linux from the same codebase. Tauri v2 extends this to iOS and Android as well.
+
+<CardGroup cols={2}>
+  <Card title="Small bundles" icon="package">
+    No bundled Chromium. Tauri apps are typically under 10 MB compared to 100+ MB for Electron.
+  </Card>
+  <Card title="Familiar web tooling" icon="code">
+    Use Vue, React, Svelte, or any other frontend framework. Your existing knowledge transfers directly.
+  </Card>
+  <Card title="Rust backend" icon="shield">
+    The native layer is Rust — memory-safe and fast. Expose only the capabilities you explicitly declare.
+  </Card>
+  <Card title="Cross-platform" icon="globe">
+    One codebase, builds for Windows, macOS, Linux. Tauri v2 adds iOS and Android.
+  </Card>
+</CardGroup>
+
+## CI/CD with GitHub Actions
+
+The most practical way to distribute a Tauri app is to automate the build and release pipeline with GitHub Actions. The two workflows below cover automated releases (triggered by a version tag) and build verification (triggered by PRs and pushes to main).
+
+### Automated release workflow
+
+This workflow builds and publishes a GitHub Release whenever you push a tag matching `v*`. It covers Apple Silicon, Intel Mac, Ubuntu, and Windows in a matrix build.
+
+```yaml
+# .github/workflows/auto-push.yml
+name: 'publish'
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  publish-tauri:
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: 'macos-latest'   # Apple Silicon (M1+)
+            args: '--target aarch64-apple-darwin'
+          - platform: 'macos-latest'   # Intel Mac
+            args: '--target x86_64-apple-darwin --bundles app'
+          - platform: 'ubuntu-22.04'
+            args: ''
+          - platform: 'windows-latest'
+            args: ''
+
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: 'pnpm'
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - name: Install dependencies (Ubuntu only)
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.0-dev libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - name: Install frontend dependencies
+        run: pnpm install
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: 'OnlyWrite v__VERSION__'
+          releaseBody: 'See the assets to download this version and install.'
+          releaseDraft: false
+          prerelease: false
+          args: ${{ matrix.args }}
+          updaterJsonPreferNsis: true
+          updaterJsonKeepUniversal: true
+
+      - run: npx changelogithub
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+```
+
+<Note>
+  The `tauri-action` replaces `__VERSION__` in `tagName` and `releaseName` with the actual version from your `tauri.conf.json` automatically.
+</Note>
+
+### Test build workflow
+
+This workflow runs on every push to `main` or `dev` and on all pull requests. It builds without publishing, so you catch compile errors before they reach a release.
+
+```yaml
+# .github/workflows/test-build.yml
+name: 'test-build'
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+      - dev
+  workflow_dispatch:
+
+jobs:
+  test-tauri:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: 'macos-latest'
+            args: '--target aarch64-apple-darwin'
+          - platform: 'macos-latest'
+            args: '--target x86_64-apple-darwin'
+          - platform: 'ubuntu-22.04'
+            args: ''
+          - platform: 'windows-latest'
+            args: ''
+
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: 'pnpm'
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - name: Install dependencies (Ubuntu only)
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.0-dev libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - name: Install frontend dependencies
+        run: pnpm install
+
+      # Omitting tagName/releaseId causes tauri-action to build only
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          args: ${{ matrix.args }}
+```
+
+## Changelog generation
+
+The release workflow runs `npx changelogithub` after building. This tool — maintained by Anthony Fu — generates a structured changelog from your commit messages using the [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) format.
+
+Commit messages using this format look like:
+
+```
+feat: add dark mode toggle
+fix: resolve crash on startup
+chore: update dependencies
+docs: improve README
+```
+
+These commit types are automatically grouped into a readable changelog attached to your GitHub Release.
+
+<Tip>
+  Adopt Conventional Commits from the start of your project. Retrofitting the format later is tedious. Tools like `commitizen` or `git-cz` provide an interactive CLI to help you write conformant messages.
+</Tip>
+
+## Required GitHub repository settings
+
+<Warning>
+  Before your first release, you must grant GitHub Actions write access to your repository. Without this, the release step will fail with `Error: permission denied`.
+</Warning>
+
+<Steps>
+  <Step title="Open repository settings">
+    Navigate to your repository on GitHub and click **Settings**.
+  </Step>
+  <Step title="Find Actions permissions">
+    In the left sidebar, go to **Actions** → **General**.
+  </Step>
+  <Step title="Enable read and write permissions">
+    Under **Workflow permissions**, select **Read and write permissions** and save.
+  </Step>
+</Steps>
+
+## Common issues
+
+### `window is not defined` with Next.js SSR
+
+When using Next.js as the Tauri frontend, server-side rendering runs in a Node.js environment where `window` does not exist. Tauri's JS APIs call `window.__TAURI__` and will throw during SSR.
+
+Wrap any Tauri API call in a check or use `dynamic` imports with `ssr: false`:
+
+```typescript
+import dynamic from 'next/dynamic'
+
+const TauriComponent = dynamic(() => import('../components/TauriFeature'), {
+  ssr: false,
+})
+```
+
+### `Cannot read properties of undefined (reading 'xxx')`
+
+This error typically means a Tauri plugin was not initialized before use. Ensure you register the plugin in `main.rs` before calling it from the frontend:
+
+```rust
+// src-tauri/src/main.rs
+fn main() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_shell::init())  // register plugin here
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}
+```
+
+## Related resources
+
+- [tauri-apps/tauri-action](https://github.com/tauri-apps/tauri-action) — the official GitHub Action for building and releasing Tauri apps
+- [antfu/changelogithub](https://github.com/antfu/changelogithub) — changelog generation from Conventional Commits
+- [Conventional Commits spec](https://www.conventionalcommits.org/en/v1.0.0/) — the commit message standard used for changelog generation

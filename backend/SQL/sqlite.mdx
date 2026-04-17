@@ -1,0 +1,200 @@
+---
+title: "SQLite: Lightweight Embedded Database for Python and Beyond"
+description: "Learn how SQLite works and when to choose it over MySQL. Use it in Python with connection management, parameterized queries, and WAL mode tuning."
+sidebarTitle: "SQLite"
+---
+
+SQLite is a relational database engine that lives entirely inside your application. There is no server process to start, no port to open, no user accounts to configure. You link a library, point it at a file (or use an in-memory database), and you have a fully functional SQL database with ACID transactions. This architectural simplicity is SQLite's defining feature — and the source of most of its limitations.
+
+## How SQLite differs from MySQL
+
+| Aspect | SQLite | MySQL |
+|--------|--------|-------|
+| Architecture | Embedded library | Client-server |
+| Setup | Zero configuration | Install + configure a server |
+| Storage | Single `.db` file | Data directory with multiple files |
+| Concurrency | One writer at a time | Row-level locking, many writers |
+| Transactions | Full ACID | Full ACID |
+| Authentication | None (filesystem permissions) | User accounts and grants |
+| Max database size | ~281 TB theoretical | Depends on storage |
+
+<Note>
+SQLite's limitation is not size — it handles terabyte databases fine. The limitation is write concurrency. If you need more than one process writing simultaneously at high frequency, switch to PostgreSQL or MySQL.
+</Note>
+
+## Core features
+
+<CardGroup cols={2}>
+  <Card title="Zero configuration" icon="circle-check">
+    There is nothing to install, configure, or start. Create a connection and begin writing SQL.
+  </Card>
+  <Card title="Single file" icon="file">
+    The entire database — tables, indexes, and data — lives in one file you can copy, email, or commit to version control.
+  </Card>
+  <Card title="Cross-platform" icon="globe">
+    The same `.db` file works identically on Linux, macOS, and Windows.
+  </Card>
+  <Card title="Full ACID transactions" icon="shield-check">
+    SQLite's transaction implementation is battle-tested. Your data is safe on commit even if the process crashes immediately after.
+  </Card>
+</CardGroup>
+
+## Using SQLite in Python
+
+Python ships with the `sqlite3` module in its standard library — no installation required.
+
+### Basic operations
+
+```python
+import sqlite3
+
+# Connect to a database file (creates it if it doesn't exist)
+conn = sqlite3.connect('example.db')
+cursor = conn.cursor()
+
+# Create a table
+cursor.execute('''
+    CREATE TABLE IF NOT EXISTS users (
+        id    INTEGER PRIMARY KEY AUTOINCREMENT,
+        name  TEXT NOT NULL,
+        email TEXT UNIQUE
+    )
+''')
+
+# Insert a row — always use parameterized queries
+cursor.execute(
+    "INSERT INTO users (name, email) VALUES (?, ?)",
+    ("张三", "zhangsan@example.com")
+)
+
+# Query rows
+cursor.execute("SELECT * FROM users")
+rows = cursor.fetchall()
+for row in rows:
+    print(row)
+
+# Commit and close
+conn.commit()
+conn.close()
+```
+
+<Warning>
+Never interpolate user input directly into SQL strings (`f"... WHERE name = '{name}'"` is dangerous). Always use parameterized queries (`?` placeholders) to prevent SQL injection.
+</Warning>
+
+### Context manager (recommended pattern)
+
+Using `sqlite3.connect` as a context manager handles committing and rolling back automatically:
+
+```python
+with sqlite3.connect('example.db') as conn:
+    cursor = conn.cursor()
+    cursor.execute("INSERT INTO users (name, email) VALUES (?, ?)",
+                   ("李四", "lisi@example.com"))
+    # conn.commit() is called automatically on __exit__ if no exception occurred
+    # conn.rollback() is called automatically if an exception occurred
+
+    cursor.execute("SELECT * FROM users")
+    results = cursor.fetchall()
+```
+
+<Tip>
+The context manager commits on a clean exit and rolls back on an exception. It does not close the connection — call `conn.close()` explicitly when you are done with it, or use `contextlib.closing`.
+</Tip>
+
+### Fetching results
+
+```python
+cursor.execute("SELECT id, name FROM users WHERE name LIKE ?", ("%张%",))
+
+# Fetch all rows at once (fine for small result sets)
+all_rows = cursor.fetchall()
+
+# Fetch one row at a time (memory-efficient for large results)
+row = cursor.fetchone()
+while row is not None:
+    print(row)
+    row = cursor.fetchone()
+
+# Iterate directly over the cursor
+for row in cursor.execute("SELECT * FROM users"):
+    print(row)
+```
+
+## SQLite CLI commands
+
+The `sqlite3` shell has special dot-commands that are not SQL. These only work in the interactive CLI:
+
+```sql
+.tables              -- list all tables in the database
+.schema users        -- show the CREATE TABLE statement for 'users'
+.output data.sql     -- redirect output to a file
+.dump                -- dump the entire database as SQL
+.read data.sql       -- execute SQL from a file
+.quit                -- exit the shell
+```
+
+## Performance tuning
+
+SQLite is fast by default, but three techniques make it significantly faster for write-heavy workloads:
+
+### 1. Batch writes inside transactions
+
+Every `INSERT` outside a transaction is its own implicit transaction, which means a disk sync per row. Wrapping many inserts in one transaction eliminates that overhead:
+
+```python
+conn = sqlite3.connect('example.db')
+cursor = conn.cursor()
+
+conn.execute("BEGIN")
+for i in range(10_000):
+    cursor.execute("INSERT INTO users (name) VALUES (?)", (f"user_{i}",))
+conn.execute("COMMIT")
+
+conn.close()
+```
+
+### 2. Add indexes on queried columns
+
+```python
+cursor.execute("CREATE INDEX IF NOT EXISTS idx_users_email ON users (email)")
+```
+
+### 3. Enable WAL mode
+
+WAL (Write-Ahead Logging) is an alternative journaling mode that allows readers and writers to operate concurrently without blocking each other:
+
+```python
+conn = sqlite3.connect('example.db')
+conn.execute('PRAGMA journal_mode=WAL')
+```
+
+WAL mode is generally the best choice for any application with concurrent read access. The trade-off is that your database will have two additional files (`-wal` and `-shm`) alongside the main `.db` file while connections are open.
+
+<Tip>
+You can set multiple PRAGMAs at connection time to tune SQLite's behavior. Common ones include `PRAGMA synchronous=NORMAL` (faster, slightly less durable) and `PRAGMA cache_size=-64000` (64 MB page cache).
+</Tip>
+
+## When to use SQLite
+
+<CardGroup cols={2}>
+  <Card title="Mobile and desktop apps" icon="mobile">
+    SQLite is the default storage engine for Android, iOS, and Electron apps. It is the most deployed database in the world by installation count.
+  </Card>
+  <Card title="Prototyping" icon="flask">
+    Start with SQLite during development. The schema and queries you write transfer directly to PostgreSQL or MySQL when you need to scale.
+  </Card>
+  <Card title="Small web apps" icon="globe">
+    A personal blog, internal tool, or low-traffic API with a handful of concurrent users works perfectly well on SQLite.
+  </Card>
+  <Card title="Embedded devices" icon="cpu">
+    SQLite's small footprint (around 600 KB) makes it the natural choice for IoT devices, routers, and other constrained environments.
+  </Card>
+</CardGroup>
+
+## Limitations to know before you commit
+
+- **No concurrent writers:** Only one write operation can execute at a time. WAL mode reduces but does not eliminate this constraint.
+- **No user access control:** SQLite relies on OS file permissions. There is no concept of a database user with specific grants.
+- **Limited ALTER TABLE:** SQLite does not support dropping or modifying columns in older versions (column dropping was added in SQLite 3.35). For schema changes, you often need to recreate the table.
+- **No network access:** SQLite is an embedded library. You cannot connect to it from a remote machine the way you connect to MySQL.

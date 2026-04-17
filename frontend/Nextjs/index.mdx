@@ -1,0 +1,389 @@
+---
+title: "Next.js — React Framework for Production Applications"
+description: "Complete Next.js guide: App Router, server and client components, API routes, middleware, image optimization, metadata handling, and deployment options."
+sidebarTitle: "Next.js"
+---
+
+Next.js is the most popular React framework today, developed and maintained by Vercel. It gives you hybrid rendering (SSR, SSG, ISR), a file-system-based router, built-in API routes, and automatic performance optimizations — all with zero configuration. If you are building a production React application, Next.js is almost always the right starting point.
+
+## Core features
+
+<CardGroup cols={3}>
+  <Card title="Hybrid rendering" icon="server">
+    Choose SSR, SSG, or ISR per page or even per fetch call. Mix server and client rendering freely.
+  </Card>
+  <Card title="File-based routing" icon="folder">
+    The directory structure inside `app/` is your route tree. No router configuration needed.
+  </Card>
+  <Card title="API routes" icon="plug">
+    Create backend API endpoints alongside your frontend in the same repository.
+  </Card>
+  <Card title="Image optimization" icon="image">
+    `next/image` automatically resizes, converts to WebP/AVIF, and lazy-loads images.
+  </Card>
+  <Card title="Font optimization" icon="type">
+    `next/font` eliminates layout shift and self-hosts Google Fonts automatically.
+  </Card>
+  <Card title="TypeScript" icon="code">
+    First-class TypeScript support with no extra configuration.
+  </Card>
+</CardGroup>
+
+## Quick start
+
+```bash
+npx create-next-app@latest my-app
+cd my-app
+npm run dev
+# Open http://localhost:3000
+```
+
+## Project structure
+
+```
+my-app/
+├── app/              # App Router (recommended, Next.js 13+)
+│   ├── layout.tsx    # Root layout
+│   ├── page.tsx      # Home page (/)
+│   └── api/          # API routes
+├── public/           # Static assets
+├── components/       # Shared components
+├── lib/              # Utility functions
+└── next.config.js    # Next.js configuration
+```
+
+## App Router (Next.js 13+)
+
+The App Router is the current recommended approach. All files inside `app/` are **server components** by default.
+
+### Pages and layouts
+
+```tsx
+// app/page.tsx — home page
+export default function Home() {
+  return <h1>Welcome to Next.js</h1>
+}
+
+// app/layout.tsx — root layout (wraps every page)
+export default function RootLayout({ children }) {
+  return (
+    <html lang="zh-CN">
+      <body>{children}</body>
+    </html>
+  )
+}
+
+// app/about/page.tsx — renders at /about
+export default function About() {
+  return <h1>About Page</h1>
+}
+```
+
+### Dynamic routes
+
+```tsx
+// app/blog/[slug]/page.tsx
+export default function BlogPost({ params }) {
+  return <h1>Post: {params.slug}</h1>
+}
+
+// app/shop/[...slug]/page.tsx — catch-all route
+export default function Shop({ params }) {
+  return <div>{params.slug.join('/')}</div>
+}
+```
+
+### Server components and data fetching
+
+Server components run exclusively on the server — they can `async/await` directly and have no client-side JavaScript footprint:
+
+```tsx
+// Server component (default) — no 'use client' needed
+async function getData() {
+  const res = await fetch('https://api.example.com/data', {
+    cache: 'force-cache',           // static — cache forever
+    // next: { revalidate: 3600 }  // ISR — revalidate every hour
+  })
+  return res.json()
+}
+
+export default async function Page() {
+  const data = await getData()
+  return <div>{data.title}</div>
+}
+```
+
+### Client components
+
+Add `'use client'` at the top of any file that needs browser APIs, event handlers, or React state:
+
+```tsx
+'use client'
+
+import { useState } from 'react'
+
+export default function Counter() {
+  const [count, setCount] = useState(0)
+  return (
+    <button onClick={() => setCount(count + 1)}>
+      Count: {count}
+    </button>
+  )
+}
+```
+
+<Note>
+  Keep client components as leaf nodes in the component tree wherever possible. The more of your component tree that stays on the server, the less JavaScript you ship to the browser.
+</Note>
+
+### Loading and error states
+
+Next.js uses special file names to handle loading and error states automatically:
+
+```tsx
+// app/loading.tsx — shown while the page is streaming
+export default function Loading() {
+  return <div>Loading...</div>
+}
+
+// app/error.tsx — shown when the page throws
+'use client'
+export default function Error({ error, reset }) {
+  return (
+    <div>
+      <h2>Something went wrong!</h2>
+      <button onClick={() => reset()}>Try again</button>
+    </div>
+  )
+}
+```
+
+## API routes
+
+Create API endpoints by exporting named HTTP method handlers from `route.ts` files:
+
+```typescript
+// app/api/hello/route.ts
+import { NextResponse } from 'next/server'
+
+export async function GET(request: Request) {
+  return NextResponse.json({ message: 'Hello World' })
+}
+
+export async function POST(request: Request) {
+  const body = await request.json()
+  return NextResponse.json({ data: body })
+}
+```
+
+## Middleware
+
+Middleware runs before every request and is ideal for authentication, redirects, and header manipulation:
+
+```typescript
+// middleware.ts (at project root)
+import { NextResponse } from 'next/server'
+import type { NextRequest } from 'next/server'
+
+export function middleware(request: NextRequest) {
+  const token = request.cookies.get('token')
+
+  if (!token) {
+    return NextResponse.redirect(new URL('/login', request.url))
+  }
+
+  return NextResponse.next()
+}
+
+export const config = {
+  matcher: '/dashboard/:path*',
+}
+```
+
+## Image optimization
+
+```tsx
+import Image from 'next/image'
+
+export default function Avatar() {
+  return (
+    <Image
+      src="/avatar.jpg"
+      alt="User avatar"
+      width={500}
+      height={500}
+      priority         // preload — use for above-the-fold images
+      placeholder="blur"
+    />
+  )
+}
+```
+
+## Font optimization
+
+`next/font` automatically self-hosts Google Fonts and eliminates layout shift:
+
+```tsx
+import { Inter, Roboto_Mono } from 'next/font/google'
+
+const inter = Inter({ subsets: ['latin'] })
+
+export default function Layout({ children }) {
+  return (
+    <html lang="zh-CN" className={inter.className}>
+      <body>{children}</body>
+    </html>
+  )
+}
+```
+
+## Metadata
+
+<CodeGroup>
+
+```tsx Static metadata
+// app/layout.tsx
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  title: 'My App',
+  description: 'App description',
+  keywords: ['Next.js', 'React'],
+}
+```
+
+```tsx Dynamic metadata
+// app/blog/[id]/page.tsx
+export async function generateMetadata({ params }) {
+  const post = await getPost(params.id)
+  return {
+    title: post.title,
+    description: post.excerpt,
+  }
+}
+```
+
+</CodeGroup>
+
+## Environment variables
+
+```bash
+# .env.local
+NEXT_PUBLIC_API_URL=https://api.example.com   # exposed to the browser
+DATABASE_URL=postgresql://...                  # server-only
+```
+
+```tsx
+// Client-accessible (NEXT_PUBLIC_ prefix)
+const apiUrl = process.env.NEXT_PUBLIC_API_URL
+
+// Server-only
+const dbUrl = process.env.DATABASE_URL
+```
+
+<Warning>
+  Never put secrets in variables that start with `NEXT_PUBLIC_`. Those values are bundled into the client-side JavaScript and are visible to anyone who inspects your build.
+</Warning>
+
+## Configuration
+
+```javascript
+// next.config.js
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  images: {
+    domains: ['example.com'],
+  },
+  async redirects() {
+    return [
+      {
+        source: '/old-path',
+        destination: '/new-path',
+        permanent: true,
+      },
+    ]
+  },
+}
+
+module.exports = nextConfig
+```
+
+## Deployment
+
+<Tabs>
+  <Tab title="Vercel (recommended)">
+    ```bash
+    npm i -g vercel
+    vercel
+    ```
+    Vercel is built by the Next.js team. Zero-configuration deployments with automatic preview URLs per branch.
+  </Tab>
+  <Tab title="Docker">
+    ```dockerfile
+    FROM node:18-alpine
+    WORKDIR /app
+    COPY package*.json ./
+    RUN npm install
+    COPY . .
+    RUN npm run build
+    EXPOSE 3000
+    CMD ["npm", "start"]
+    ```
+  </Tab>
+  <Tab title="Static export">
+    ```javascript
+    // next.config.js
+    module.exports = {
+      output: 'export',
+    }
+    ```
+
+    ```bash
+    npm run build
+    # Output written to out/
+    ```
+
+    Static export removes server-side features (API routes, middleware, ISR). Use this only for fully static sites.
+  </Tab>
+</Tabs>
+
+## Common integrations
+
+```bash
+# Tailwind CSS
+npm install -D tailwindcss postcss autoprefixer
+npx tailwindcss init -p
+
+# Prisma ORM
+npm install prisma @prisma/client
+npx prisma init
+
+# NextAuth.js authentication
+npm install next-auth
+```
+
+## Best practices
+
+<Steps>
+  <Step title="Prefer server components">
+    Default to server components and only add `'use client'` when you need interactivity, browser APIs, or React hooks.
+  </Step>
+  <Step title="Tune your cache strategy">
+    Use `cache: 'force-cache'` for static data, `no-store` for real-time data, and `next: { revalidate: N }` for ISR.
+  </Step>
+  <Step title="Use next/image for all images">
+    It automatically generates responsive sizes, converts to modern formats, and prevents layout shift.
+  </Step>
+  <Step title="Handle loading and error states">
+    Add `loading.tsx` and `error.tsx` files alongside every `page.tsx` that performs async data fetching.
+  </Step>
+  <Step title="Enable TypeScript">
+    Next.js generates `next-env.d.ts` automatically. Use `Metadata`, `NextRequest`, and `NextResponse` types from the `next` package.
+  </Step>
+</Steps>
+
+## Common pitfalls
+
+**Hydration errors** — these occur when the HTML rendered on the server does not match what React renders on the client. Common causes: random values, `Date.now()`, or `window` access in server components. Move those calls into `useEffect` or client components.
+
+**Missing `'use client'`** — if you see errors like "useState is not a function" or "event handlers cannot be passed to client component props", you forgot to mark the component as a client component.

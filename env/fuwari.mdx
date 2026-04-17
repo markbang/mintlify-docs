@@ -1,0 +1,191 @@
+---
+title: "Fuwari Blog: Setup, Configuration, and Deployment Guide"
+description: "Set up the Fuwari Astro static blog theme: installation, site config, writing posts, and deploying to GitHub Pages, Vercel, or Cloudflare Pages."
+sidebarTitle: "Fuwari Blog"
+---
+
+[Fuwari](https://github.com/saicaca/fuwari) is a static blog theme built on the Astro framework. It ships with a clean, modern design, dark/light mode switching, responsive layout, and built-in SEO optimisation — everything you need to publish a personal blog without wrestling with configuration. Because it is an Astro site, it compiles to pure static HTML, so hosting is free on platforms like GitHub Pages, Vercel, or Cloudflare Pages.
+
+## Features
+
+<CardGroup cols={2}>
+  <Card title="Fast" icon="zap">
+    Built on Astro — ships zero client-side JavaScript by default, resulting in excellent Core Web Vitals.
+  </Card>
+  <Card title="Beautiful" icon="palette">
+    Modern responsive design with dark/light mode toggle and smooth transitions.
+  </Card>
+  <Card title="Markdown-first" icon="file-text">
+    Write posts in Markdown with full frontmatter support for title, tags, category, and draft status.
+  </Card>
+  <Card title="SEO friendly" icon="search">
+    Generates canonical URLs, Open Graph tags, and sitemaps automatically.
+  </Card>
+  <Card title="Comments" icon="message-circle">
+    Supports Giscus, Waline, and other comment systems via configuration.
+  </Card>
+  <Card title="Blogroll" icon="link">
+    Built-in friend-links page for reciprocal blog discovery.
+  </Card>
+</CardGroup>
+
+## Getting started
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/saicaca/fuwari.git
+    cd fuwari
+    ```
+  </Step>
+  <Step title="Install dependencies">
+    ```bash
+    npm install
+    ```
+  </Step>
+  <Step title="Start local development">
+    ```bash
+    npm run dev
+    ```
+    The site will be available at `http://localhost:4321` with hot-reload.
+  </Step>
+  <Step title="Build for production">
+    ```bash
+    npm run build
+    ```
+    The static output is written to the `dist/` directory.
+  </Step>
+</Steps>
+
+---
+
+## Site configuration
+
+Edit `src/config.ts` to set your blog's identity and social links:
+
+```typescript
+export const siteConfig = {
+  title: 'Your Blog Title',
+  subtitle: 'Subtitle',
+  lang: 'zh-CN',
+  description: 'Blog description',
+  author: 'Your Name',
+  avatar: '/avatar.jpg',
+
+  // Social links
+  socialLinks: [
+    { name: 'github', url: 'https://github.com/username' },
+    { name: 'twitter', url: 'https://twitter.com/username' },
+  ],
+}
+```
+
+---
+
+## Writing posts
+
+Create a Markdown file in `src/content/posts/`. The filename becomes the URL slug.
+
+```markdown
+---
+title: My First Post
+published: 2024-01-01
+description: A brief description of the post.
+tags: [tag1, tag2]
+category: General
+draft: false
+---
+
+Post content goes here...
+```
+
+<Note>Set `draft: true` to prevent a post from being included in the production build. It will still appear during local development.</Note>
+
+---
+
+## Deployment
+
+<Tabs>
+  <Tab title="GitHub Pages">
+    Create `.github/workflows/deploy.yml`:
+
+    ```yaml
+    name: Deploy
+
+    on:
+      push:
+        branches: [main]
+
+    jobs:
+      deploy:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v4
+          - uses: actions/setup-node@v4
+            with:
+              node-version: 18
+          - run: npm install
+          - run: npm run build
+          - uses: peaceiris/actions-gh-pages@v3
+            with:
+              github_token: ${{ secrets.GITHUB_TOKEN }}
+              publish_dir: ./dist
+    ```
+
+    Then enable GitHub Pages in your repository settings and set the source to the `gh-pages` branch.
+  </Tab>
+  <Tab title="Vercel">
+    <Steps>
+      <Step title="Import repository">
+        Go to [vercel.com](https://vercel.com) and import your GitHub repository.
+      </Step>
+      <Step title="Configure build">
+        - Build command: `npm run build`
+        - Output directory: `dist`
+      </Step>
+      <Step title="Deploy">
+        Click Deploy. Vercel automatically redeploys on every push to `main`.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="Cloudflare Pages">
+    <Steps>
+      <Step title="Connect repository">
+        In the Cloudflare dashboard, go to **Workers & Pages → Create application → Pages → Connect to Git**.
+      </Step>
+      <Step title="Configure build">
+        - Build command: `npm run build`
+        - Output directory: `dist`
+      </Step>
+      <Step title="Deploy">
+        Save and deploy. Cloudflare Pages redeploys automatically on push.
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+---
+
+## Customisation
+
+### Change the accent colour
+
+Edit `src/styles/global.css`:
+
+```css
+:root {
+  --primary: #your-color;
+}
+```
+
+### Add a comment system
+
+Fuwari supports Giscus, Waline, and similar comment systems. Enable your chosen system in the site configuration file and follow the provider's setup instructions to get the required keys.
+
+---
+
+## Reference resources
+
+- [Fuwari GitHub repository](https://github.com/saicaca/fuwari)
+- [Demo site](https://fuwari.vercel.app/)
+- [Astro documentation](https://docs.astro.build/)

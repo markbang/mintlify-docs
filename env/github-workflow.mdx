@@ -1,0 +1,435 @@
+---
+title: "GitHub Actions: CI/CD Workflows, Triggers, and Automation"
+description: "A practical GitHub Actions guide: workflow syntax, trigger events, secrets management, matrix builds, self-hosted runners, and real-world deployment examples."
+sidebarTitle: "GitHub Workflow"
+---
+
+GitHub Actions is GitHub's built-in CI/CD automation platform. You define workflows as YAML files and GitHub runs them on every push, pull request, schedule, or manual trigger. For public repositories it is entirely free with no usage limits; private repositories have a generous monthly free tier. Workflows live in `.github/workflows/` and can automate everything from running tests and building Docker images to deploying to a remote server.
+
+## Core concepts
+
+<CardGroup cols={2}>
+  <Card title="Workflow" icon="git-branch">
+    The top-level automated process, made up of one or more jobs. Defined in a `.yml` file.
+  </Card>
+  <Card title="Job" icon="layers">
+    A set of steps that run on the same runner. Jobs run in parallel by default.
+  </Card>
+  <Card title="Step" icon="list">
+    A single task within a job — either a shell command (`run`) or a reusable action (`uses`).
+  </Card>
+  <Card title="Action" icon="package">
+    A reusable, shareable unit of automation. Browse thousands in the Actions Marketplace.
+  </Card>
+  <Card title="Runner" icon="server">
+    The server that executes your workflow. GitHub provides hosted runners; you can also self-host.
+  </Card>
+  <Card title="Event" icon="zap">
+    What triggers a workflow: `push`, `pull_request`, `schedule`, `workflow_dispatch`, and more.
+  </Card>
+</CardGroup>
+
+## Basic workflow syntax
+
+Workflow files use YAML format and live in `.github/workflows/`.
+
+### Minimal example
+
+```yaml
+name: Hello World
+
+on: [push]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Say hello
+        run: echo "Hello, World!"
+```
+
+### Full CI example
+
+```yaml
+name: CI
+
+# Trigger conditions
+on:
+  push:
+    branches: [ main, dev ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    - cron: '0 0 * * 0'  # Every Sunday at midnight
+  workflow_dispatch:       # Manual trigger
+
+# Environment variables
+env:
+  NODE_VERSION: 18
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run tests
+        run: npm test
+```
+
+---
+
+## Trigger events
+
+### Push events
+
+Filter by branch, path, or tag to avoid unnecessary runs:
+
+```yaml
+on:
+  push:
+    branches:
+      - main
+      - 'releases/**'
+    paths:
+      - '**.js'
+      - '!docs/**'
+    tags:
+      - v1.*
+```
+
+### Pull request events
+
+```yaml
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [ main ]
+```
+
+### Scheduled tasks (cron)
+
+```yaml
+on:
+  schedule:
+    - cron: '30 5 * * 1-5'  # Weekdays at 05:30
+```
+
+### Manual trigger with inputs
+
+```yaml
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment to deploy'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - staging
+          - production
+```
+
+---
+
+## Common actions
+
+<Tabs>
+  <Tab title="Checkout">
+    ```yaml
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0  # Full history
+    ```
+  </Tab>
+  <Tab title="Node.js">
+    ```yaml
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        cache: 'npm'
+    ```
+  </Tab>
+  <Tab title="Python">
+    ```yaml
+    - uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+        cache: 'pip'
+    ```
+  </Tab>
+  <Tab title="Cache">
+    ```yaml
+    - uses: actions/cache@v3
+      with:
+        path: ~/.npm
+        key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
+        restore-keys: |
+          ${{ runner.os }}-node-
+    ```
+  </Tab>
+  <Tab title="Artifacts">
+    ```yaml
+    # Upload
+    - uses: actions/upload-artifact@v3
+      with:
+        name: build-files
+        path: dist/
+
+    # Download
+    - uses: actions/download-artifact@v3
+      with:
+        name: build-files
+        path: dist/
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+## Secrets management
+
+### Adding a secret
+
+Go to **Settings → Secrets and variables → Actions → New repository secret**.
+
+### Using a secret in a workflow
+
+```yaml
+steps:
+  - name: Deploy
+    env:
+      API_KEY: ${{ secrets.API_KEY }}
+    run: ./deploy.sh
+```
+
+<Warning>Never print secret values with `echo` or log them. GitHub automatically redacts known secrets, but avoid constructing strings that could expose them indirectly.</Warning>
+
+---
+
+## Matrix builds
+
+Run the same job across multiple OS and runtime combinations simultaneously:
+
+```yaml
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [16, 18, 20]
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+```
+
+---
+
+## Conditional execution
+
+```yaml
+steps:
+  - name: Only on main branch
+    if: github.ref == 'refs/heads/main'
+    run: echo "Main branch"
+
+  - name: Only on success
+    if: success()
+    run: echo "Previous steps succeeded"
+
+  - name: Always run (cleanup)
+    if: always()
+    run: echo "Cleanup"
+```
+
+---
+
+## Self-hosted runners
+
+A self-hosted runner lets you run workflows on your own server — useful for private network access, custom hardware, or avoiding usage limits.
+
+### Adding a runner
+
+<Steps>
+  <Step title="Open runner settings">
+    Go to your repository **Settings → Actions → Runners → New self-hosted runner**.
+  </Step>
+  <Step title="Install on Linux">
+    ```bash
+    # Create directory
+    mkdir actions-runner && cd actions-runner
+
+    # Download
+    curl -o actions-runner-linux-x64-2.311.0.tar.gz -L \
+      https://github.com/actions/runner/releases/download/v2.311.0/actions-runner-linux-x64-2.311.0.tar.gz
+
+    # Extract
+    tar xzf ./actions-runner-linux-x64-2.311.0.tar.gz
+
+    # Configure
+    ./config.sh --url https://github.com/user/repo --token YOUR_TOKEN
+
+    # Run as a service
+    sudo ./svc.sh install
+    sudo ./svc.sh start
+    ```
+  </Step>
+  <Step title="Reference the runner in your workflow">
+    ```yaml
+    jobs:
+      build:
+        runs-on: self-hosted
+        steps:
+          - uses: actions/checkout@v4
+          - run: ./build.sh
+    ```
+    You can also target runners by label:
+    ```yaml
+    runs-on: [self-hosted, linux, x64]
+    ```
+  </Step>
+</Steps>
+
+---
+
+## Practical examples
+
+### Auto-deploy to a server via SSH
+
+```yaml
+name: Deploy
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy to server
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            cd /var/www/myapp
+            git pull
+            npm install
+            pm2 restart myapp
+```
+
+### Build and push a Docker image
+
+```yaml
+name: Docker Build
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: user/app:latest
+```
+
+### Create a release on tag push
+
+```yaml
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: |
+          npm install
+          npm run build
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        with:
+          files: dist/*
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+```
+
+### Lint on every push and PR
+
+```yaml
+name: Lint
+
+on: [push, pull_request]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 18
+      - run: npm install
+      - run: npm run lint
+```
+
+---
+
+## Best practices
+
+1. **Cache dependencies** — use `actions/cache` to speed up installs significantly.
+2. **Use matrix builds** — test across multiple environments in parallel.
+3. **Run independent jobs in parallel** — do not chain jobs unless there is a real dependency.
+4. **Use `if` conditions** — skip unnecessary steps and save runner minutes.
+5. **Never log secrets** — avoid `echo $SECRET` or similar patterns.
+6. **Prefer official actions** — they are better maintained and audited.
+7. **Limit permissions** — set `permissions` explicitly to the minimum required.
+
+## Reference resources
+
+- [GitHub Actions official documentation](https://docs.github.com/actions)
+- [Actions Marketplace](https://github.com/marketplace?type=actions)
+- [Workflow syntax reference](https://docs.github.com/actions/reference/workflow-syntax-for-github-actions)

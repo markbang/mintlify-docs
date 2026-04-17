@@ -1,0 +1,97 @@
+---
+title: "Databases for Backend Development: SQL and Beyond"
+description: "Survey relational and non-relational databases, understand when to choose MySQL versus SQLite, and explore SQL syntax and core database theory."
+sidebarTitle: "Databases"
+---
+
+Almost every backend service you build will need to persist state somewhere. Understanding databases — not just how to write queries, but how storage engines, transactions, and indexing actually work — is one of the highest-leverage investments you can make as a backend developer. This section covers the relational database landscape with a practical focus on MySQL and SQLite.
+
+## Relational vs. non-relational
+
+Before choosing a database, you need to understand the two broad families:
+
+<Tabs>
+  <Tab title="Relational (SQL)">
+    Relational databases organize data into tables with rows and columns. Relationships between tables are expressed through foreign keys. Every major relational database speaks some dialect of SQL (Structured Query Language).
+
+    **When to reach for SQL:**
+    - Your data has a clear, stable schema
+    - You need strong consistency and ACID transactions
+    - You need to express complex relationships between entities
+    - You want mature tooling, battle-tested engines, and widespread hosting support
+
+    **Examples:** MySQL, PostgreSQL, Oracle, SQL Server, SQLite
+  </Tab>
+  <Tab title="Non-relational (NoSQL)">
+    NoSQL databases store data as objects (documents, key-value pairs, graphs, time series). Relationships between objects are encoded in the objects themselves, not in a separate schema layer.
+
+    **When to reach for NoSQL:**
+    - Your schema is highly variable or evolves rapidly
+    - You need horizontal scaling across many nodes
+    - Your access patterns are simple (key lookups, document fetches) and don't require joins
+    - Eventual consistency is acceptable
+
+    **Examples:** Redis (key-value), MongoDB (document)
+  </Tab>
+</Tabs>
+
+<Note>
+Most production systems use both. A relational database holds the primary record of truth; Redis handles caching and session data; a search index handles full-text queries. Start with SQL — it covers the most ground for the least complexity.
+</Note>
+
+## MySQL: the go-to open-source RDBMS
+
+MySQL is the most widely deployed open-source relational database in the world, underpinning a huge fraction of the web's infrastructure. Its core strengths are:
+
+<CardGroup cols={2}>
+  <Card title="High performance" icon="gauge">
+    The InnoDB storage engine uses a query optimizer and buffer pool that handle millions of reads per second on modest hardware.
+  </Card>
+  <Card title="ACID transactions" icon="shield-check">
+    InnoDB's write-ahead log and row-level locking give you reliable transactions without sacrificing too much concurrency.
+  </Card>
+  <Card title="Horizontal scalability" icon="server">
+    MySQL's replication protocol supports read replicas, multi-source replication, and sharding strategies for large-scale deployments.
+  </Card>
+  <Card title="Free and open source" icon="lock-open">
+    The Community Edition is completely free. Paid enterprise editions add monitoring and backup tooling, but the Community Edition is sufficient for most projects.
+  </Card>
+</CardGroup>
+
+## SQLite: the embedded alternative
+
+SQLite takes a fundamentally different architecture: the entire database lives in a single file on disk, and there is no separate server process. Your application links the SQLite library directly and reads and writes the file. This makes it ideal for:
+
+- Mobile and desktop applications (local data storage)
+- Prototyping and development environments
+- Small web applications where a full MySQL server would be overkill
+- Embedded devices and IoT
+
+See the [SQLite guide](/backend/SQL/sqlite) for usage details and Python integration examples.
+
+<Warning>
+SQLite is not designed for high-concurrency write workloads. If multiple processes or threads are writing frequently, you will hit locking contention. For anything beyond a single-writer workload, use MySQL or PostgreSQL.
+</Warning>
+
+## What's in this section
+
+<CardGroup cols={2}>
+  <Card title="MySQL Basics" icon="database" href="/backend/SQL/mysql-basics">
+    SQL syntax from the ground up: data types, DDL, DML, joins, subqueries, indexes, transactions, and user management.
+  </Card>
+  <Card title="SQLite" icon="hard-drive" href="/backend/SQL/sqlite">
+    Lightweight embedded database guide with Python integration examples and performance tuning tips.
+  </Card>
+  <Card title="DB Concepts" icon="book-open" href="/backend/SQL/db-concepts">
+    Database theory: normalization, functional dependencies, integrity constraints, security, recovery, and stored procedures.
+  </Card>
+</CardGroup>
+
+## Recommended tools
+
+| Tool | Purpose |
+|------|---------|
+| **Navicat** | Full-featured GUI for MySQL, PostgreSQL, SQLite, and more |
+| **DBeaver** | Free, open-source universal database client |
+| **MySQL Workbench** | Official MySQL GUI for schema design and administration |
+| **mysql CLI** | Built-in command-line client, essential for scripting and remote access |

@@ -1,0 +1,157 @@
+---
+title: "Cherry Studio — Multi-Model AI Chat Client Guide"
+description: "Configure and theme Cherry Studio, the open-source desktop AI chat client that connects to multiple LLM providers from a single interface."
+sidebarTitle: "Cherry Studio"
+---
+
+[Cherry Studio](https://github.com/CherryHQ/cherry-studio) is an open-source desktop application that lets you chat with multiple AI model providers — OpenAI, Claude, Gemini, local Ollama models, and more — from one unified interface. You configure each provider once and switch between them per conversation without leaving the app.
+
+## Custom Claude theme
+
+The CSS below applies a warm, low-contrast color scheme to Cherry Studio that closely matches Claude's own web interface, with rounded message bubbles, a serif-friendly font stack, and careful dark/light mode separation.
+
+<Note>
+  Paste this CSS into Cherry Studio's **Settings → Appearance → Custom CSS** field. Changes take effect immediately without a restart.
+</Note>
+
+<CodeGroup>
+
+```css dark mode
+/* Claude theme 2.0 — dark */
+:root {
+  --color-black-soft: #2a2b2a;
+  --color-white-soft: #f8f7f2;
+  --font-family: 'SF Pro Rounded', 'LXGWWenKaiScreenR', -apple-system,
+    BlinkMacSystemFont, system-ui, sans-serif;
+  --message-text-color-dark: hsl(50, 14%, 91%);
+}
+
+body[theme-mode='dark'] {
+  --color-background: #2b2b2b;
+  --color-background-soft: #303030;
+  --color-background-mute: #282c34;
+  --navbar-background: var(--color-black-soft);
+  --chat-background: var(--color-black-soft);
+  --chat-background-user: #323332;
+  --chat-background-assistant: #2d2e2d;
+  font-family: var(--font-family) !important;
+  color: var(--message-text-color-dark) !important;
+}
+
+body[theme-mode='dark'] {
+  #content-container {
+    background-color: var(--chat-background-assistant) !important;
+    font-family: var(--font-family) !important;
+  }
+
+  #content-container #messages {
+    background-color: var(--chat-background-assistant);
+    color: var(--message-text-color-dark) !important;
+    font-family: var(--font-family) !important;
+  }
+
+  .message-content-container {
+    background: hsl(60, 2%, 21%) !important;
+    font-family: var(--font-family) !important;
+    box-shadow: 0 4px 16px -8px rgba(0, 0, 0, 0.04) !important;
+    border: 1px solid var(--color-border) !important;
+    border-radius: 18px !important;
+    margin: 8px 0 !important;
+    padding: 10px !important;
+    color: var(--message-text-color-dark) !important;
+  }
+
+  .message-user .message-content-container {
+    background: hsl(60, 2%, 21%) !important;
+    box-shadow: 0 8px 32px -12px rgba(0, 0, 0, 0.03) !important;
+  }
+
+  .inputbar-container {
+    background-color: #3d3d3a;
+    border: 1px solid #5e5d5940;
+    border-radius: 8px;
+    font-family: var(--font-family) !important;
+    color: var(--message-text-color-dark) !important;
+  }
+
+  code {
+    background-color: #e5e5e20d;
+    color: #ea928a;
+    font-family: var(--font-family) !important;
+  }
+
+  pre code {
+    color: #abb2bf;
+    font-family: var(--font-family) !important;
+  }
+}
+```
+
+```css light mode
+/* Claude theme 2.0 — light */
+:root {
+  --color-white-soft: #f8f7f2;
+  --font-family: 'SF Pro Rounded', 'LXGWWenKaiScreenR', -apple-system,
+    BlinkMacSystemFont, system-ui, sans-serif;
+}
+
+body[theme-mode='light'] {
+  --color-white: #ffffff;
+  --color-background: hsl(55, 19%, 89%);
+  --color-background-soft: hsl(51, 16%, 85%);
+  --color-background-mute: #e4e1d7;
+  --navbar-background: var(--color-white-soft);
+  --chat-background: var(--color-white-soft);
+  --chat-background-user: #f8f7f2;
+  --chat-background-assistant: hsl(51, 24%, 95%);
+  font-family: var(--font-family) !important;
+}
+
+body[theme-mode='light'] {
+  #content-container {
+    background-color: var(--chat-background-assistant) !important;
+    font-family: var(--font-family) !important;
+  }
+
+  .message-content-container {
+    background: hsl(40, 23%, 98%) !important;
+    font-family: var(--font-family) !important;
+    box-shadow: 0 4px 16px -8px rgba(0, 0, 0, 0.04) !important;
+    border: 1px solid var(--color-border) !important;
+    border-radius: 18px !important;
+    margin: 8px 0 !important;
+    padding: 10px !important;
+    color: hsl(47, 15%, 25%) !important;
+  }
+
+  .message-user .message-content-container {
+    background: hsl(51, 19%, 87%) !important;
+    box-shadow: 0 8px 32px -12px rgba(0, 0, 0, 0.03) !important;
+    color: hsl(47, 15%, 25%) !important;
+  }
+
+  .inputbar-container {
+    background-color: #ffffff;
+    border: 1px solid #87867f40;
+    border-radius: 16px;
+    font-family: var(--font-family) !important;
+  }
+
+  code {
+    background-color: #3d39290d;
+    color: #7c1b13;
+    font-family: var(--font-family) !important;
+  }
+
+  pre code {
+    color: #000000;
+    font-family: var(--font-family) !important;
+  }
+}
+```
+
+</CodeGroup>
+
+<Tip>
+  The font stack prioritizes `SF Pro Rounded` on macOS and `LXGWWenKaiScreenR` for Chinese characters, falling back gracefully to system UI fonts. Install these fonts for the best result.
+</Tip>

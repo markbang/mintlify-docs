@@ -1,0 +1,208 @@
+---
+title: "Bit Manipulation — Techniques and LeetCode Patterns"
+description: "Master bit manipulation operators and idioms: parity checks, toggling bits, XOR tricks, popcount, and state compression, with worked LeetCode solutions."
+sidebarTitle: "Bit Operations"
+---
+
+Bit manipulation operates directly on the binary representation of integers, bypassing higher-level arithmetic. Because these operations execute in a single CPU instruction cycle, they are significantly faster than their arithmetic equivalents and often reduce memory usage too. In algorithm problems, bit tricks appear in four main contexts: fast arithmetic shortcuts, state compression (encoding a set of boolean flags in one integer), XOR-based cancellation, and popcount (counting set bits). Understanding even a small set of idioms unlocks solutions to a surprising range of problems.
+
+## Operators at a glance
+
+| Operator | Name | Rule | Example |
+|---|---|---|---|
+| `&` | Bitwise AND | Result bit is 1 only when both bits are 1 | `5 & 3 = 1` &nbsp;(`101 & 011 = 001`) |
+| `\|` | Bitwise OR | Result bit is 1 when either bit is 1 | `5 \| 3 = 7` &nbsp;(`101 \| 011 = 111`) |
+| `^` | Bitwise XOR | Result bit is 1 when the two bits differ | `5 ^ 3 = 6` &nbsp;(`101 ^ 011 = 110`) |
+| `~` | Bitwise NOT | Flips every bit | `~5 = -6` |
+| `<<` | Left shift | Shifts bits left by n — equivalent to ×2ⁿ | `5 << 1 = 10` |
+| `>>` | Right shift | Shifts bits right by n — equivalent to ÷2ⁿ | `5 >> 1 = 2` |
+
+<Note>
+  In Python, integers have arbitrary precision, so `~n` always equals `-(n + 1)` because Python uses two's complement with infinite sign extension.
+</Note>
+
+## Core idioms
+
+<AccordionGroup>
+  <Accordion title="Check parity (odd / even)">
+    The least significant bit of an integer is 1 for odd numbers and 0 for even numbers. Masking with `1` reads that bit directly — no division needed.
+
+    ```python check_parity.py
+    if n & 1:
+        print("odd")
+    else:
+        print("even")
+    ```
+  </Accordion>
+
+  <Accordion title="Swap two variables without a temp">
+    XOR is its own inverse: `a ^ a == 0` and `a ^ 0 == a`. Applying XOR three times swaps the values without allocating a temporary variable.
+
+    ```python xor_swap.py
+    a = a ^ b
+    b = a ^ b   # b becomes original a
+    a = a ^ b   # a becomes original b
+    ```
+
+    <Warning>
+      This trick fails when `a` and `b` are aliases for the same memory location. Prefer tuple unpacking (`a, b = b, a`) in production Python code.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="Test, set, clear, and toggle bit k">
+    Use a bitmask of `1 << k` to target a specific bit position (0-indexed from the right).
+
+    ```python bit_k_operations.py
+    # Test whether bit k is set
+    if n & (1 << k):
+        print("bit k is 1")
+
+    # Set bit k to 1
+    n = n | (1 << k)
+
+    # Clear bit k to 0
+    n = n & ~(1 << k)
+
+    # Toggle bit k
+    n = n ^ (1 << k)
+    ```
+  </Accordion>
+
+  <Accordion title="Extract the lowest set bit (lowbit)">
+    `n & (-n)` isolates the rightmost 1-bit as a power of two. This is the foundation of the Binary Indexed Tree (Fenwick Tree).
+
+    ```python lowbit.py
+    lowbit = n & (-n)
+    # e.g. n = 12 (1100) → lowbit = 4 (0100)
+    ```
+  </Accordion>
+
+  <Accordion title="Clear the lowest set bit">
+    `n & (n - 1)` turns off the rightmost 1-bit. Applying this repeatedly is an efficient way to count set bits.
+
+    ```python clear_lowest_bit.py
+    n = n & (n - 1)
+    # e.g. n = 12 (1100) → n = 8 (1000)
+    ```
+  </Accordion>
+
+  <Accordion title="Check whether n is a power of two">
+    A power of two has exactly one bit set, so `n & (n - 1)` produces 0 for any power of two (and n must be positive).
+
+    ```python is_power_of_two.py
+    if n > 0 and (n & (n - 1)) == 0:
+        print("n is a power of two")
+    ```
+  </Accordion>
+
+  <Accordion title="Count set bits (popcount)">
+    Repeatedly clear the lowest set bit and increment a counter. The loop runs in O(k) time where k is the number of 1-bits.
+
+    ```python count_ones.py
+    def count_ones(n: int) -> int:
+        count = 0
+        while n:
+            n = n & (n - 1)
+            count += 1
+        return count
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Classic LeetCode problems
+
+<Tabs>
+  <Tab title="LC 136 — Single Number">
+    ### Single number
+
+    Every element in an array appears exactly twice except for one element that appears once. Find the lone element.
+
+    **Key insight:** XOR is commutative and associative. `a ^ a == 0` for any value, and `0 ^ a == a`. So XOR-ing the entire array cancels all duplicate pairs, leaving only the unique element.
+
+    ```python leetcode_136.py
+    class Solution:
+        def singleNumber(self, nums: List[int]) -> int:
+            result = 0
+            for num in nums:
+                result ^= num
+            return result
+    ```
+
+    **Complexity:** O(n) time, O(1) space — no hash map required.
+  </Tab>
+
+  <Tab title="LC 191 — Hamming weight">
+    ### Number of 1 bits
+
+    Count the number of set bits in the binary representation of an unsigned integer (Hamming weight / popcount).
+
+    ```python leetcode_191.py
+    class Solution:
+        def hammingWeight(self, n: int) -> int:
+            count = 0
+            while n:
+                n &= n - 1   # clear the lowest set bit
+                count += 1
+            return count
+    ```
+
+    <Tip>
+      This runs in O(k) where k is the number of set bits — potentially much faster than an O(32) bit-by-bit scan when the input is sparse.
+    </Tip>
+  </Tab>
+
+  <Tab title="LC 231 — Power of two">
+    ### Power of two
+
+    Determine whether an integer n is a power of two.
+
+    ```python leetcode_231.py
+    class Solution:
+        def isPowerOfTwo(self, n: int) -> bool:
+            return n > 0 and (n & (n - 1)) == 0
+    ```
+
+    A power of two in binary has exactly one `1` bit. Clearing the lowest set bit with `n & (n - 1)` produces 0 if and only if there was exactly one bit set.
+  </Tab>
+
+  <Tab title="LC 338 — Counting bits">
+    ### Counting bits
+
+    Return an array `result` of length `n + 1` where `result[i]` is the number of set bits in `i`.
+
+    **Key insight:** Every integer `i` has one more set bit than `i & (i - 1)`, because `i & (i - 1)` is `i` with its lowest set bit removed. This gives a clean DP recurrence.
+
+    ```python leetcode_338.py
+    class Solution:
+        def countBits(self, n: int) -> List[int]:
+            # dp[i] = dp[i & (i - 1)] + 1
+            result = [0] * (n + 1)
+            for i in range(1, n + 1):
+                result[i] = result[i & (i - 1)] + 1
+            return result
+    ```
+
+    **Complexity:** O(n) time, O(n) space. Each value is computed from a previously computed value in O(1).
+  </Tab>
+</Tabs>
+
+## Application patterns
+
+<CardGroup cols={2}>
+  <Card title="State compression" icon="compress">
+    Encode a set of boolean flags as a single integer. Each bit position represents one state. This is the basis of bitmask DP: instead of a set of visited nodes, you carry one integer.
+  </Card>
+  <Card title="Set operations" icon="diagram-venn">
+    Model set intersection with `&`, union with `|`, and complement with `~`. This makes small-universe set problems extremely fast.
+  </Card>
+  <Card title="Permission systems" icon="lock">
+    Represent user permissions as bit flags. Granting a permission is `|`, revoking is `& ~`, and checking is `&`. The standard pattern in Unix file modes and network protocol flags.
+  </Card>
+  <Card title="Arithmetic shortcuts" icon="calculator">
+    Replace `n * 2` with `n << 1`, `n // 2` with `n >> 1`, and `n % 2` with `n & 1`. Useful when benchmarking tight inner loops, though modern compilers do this automatically.
+  </Card>
+</CardGroup>
+
+<Note>
+  In Python you rarely need to micro-optimise with bit shifts for arithmetic — the interpreter overhead usually dwarfs any savings. The real value of bit manipulation in Python is algorithmic: XOR cancellation, bitmask DP, and compact flag encoding.
+</Note>

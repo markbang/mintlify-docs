@@ -1,0 +1,68 @@
+---
+title: "Backend Development — APIs, Servers, and Databases"
+description: "An overview of backend development covering Python, Go, and database technologies for building robust server-side applications and RESTful APIs."
+---
+
+Backend development sits at the core of every web application — it handles server-side logic, data persistence, API design, and the business rules that power your product. This section covers the languages, frameworks, and tools you need to build reliable server-side systems.
+
+<CardGroup cols={3}>
+  <Card title="Python" icon="snake" href="/backend/Python/index">
+    Web frameworks, scraping, data processing, and a rich ecosystem of third-party libraries.
+  </Card>
+  <Card title="Go" icon="bolt" href="/backend/Go/index">
+    High-performance services, concurrency with goroutines and channels, and microservice architectures.
+  </Card>
+  <Card title="Databases" icon="database" href="/backend/SQL/index">
+    MySQL, SQLite, and Redis — relational storage, embedded databases, and high-speed caching.
+  </Card>
+</CardGroup>
+
+## Main technology stacks
+
+### Python
+
+Python is the go-to language for rapid backend development, data pipelines, and automation.
+
+- **FastAPI** — A modern, high-performance web framework with automatic API documentation and native async support.
+- **Web scraping** — Data collection and anti-scraping countermeasures using `requests`, `httpx`, and `BeautifulSoup`.
+- **Common libraries** — `pandas`, `numpy`, `matplotlib`, and more for data processing and visualization.
+
+### Go
+
+Go excels in scenarios that demand high throughput and low latency.
+
+- **Gin** — A high-performance HTTP web framework.
+- **Concurrency** — Goroutines and channels make parallel workloads straightforward.
+- **Microservices** — Well-suited for distributed systems.
+
+### Databases
+
+| Database | Type | Best for |
+|----------|------|----------|
+| MySQL | Relational | Enterprise applications, complex queries |
+| SQLite | Embedded relational | Local apps, prototypes, lightweight storage |
+| Redis | In-memory key-value | Caching, session storage, rate limiting |
+
+## Learning roadmap
+
+<Steps>
+  <Step title="Pick a backend language">
+    Start with Python or Go. Python is easier to get up and running quickly; Go rewards you with performance once you're comfortable with its idioms.
+  </Step>
+  <Step title="Learn database design and operations">
+    Understand relational modeling, SQL queries, indexing, and when to reach for a cache layer like Redis.
+  </Step>
+  <Step title="Understand RESTful API design">
+    Learn how to design clean resource-oriented endpoints, status codes, versioning, and pagination.
+  </Step>
+  <Step title="Study authentication and authorization">
+    Implement JWT-based auth, OAuth2 flows, and role-based access control.
+  </Step>
+  <Step title="Cover deployment and operations basics">
+    Containerise your application with Docker, set up a reverse proxy, and understand logging and monitoring.
+  </Step>
+</Steps>
+
+<Note>
+  The guides in this section assume you are already comfortable with basic programming concepts. If you are new to backend development, work through the Python overview first, then pick up a framework like FastAPI.
+</Note>

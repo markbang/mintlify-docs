@@ -1,0 +1,348 @@
+---
+title: "Docker: Containers, Images, and Dockerfile Reference"
+description: "A practical Docker guide: installation, image and container management, Dockerfile syntax, multi-stage builds, volumes, networking, and common deployments."
+---
+
+Docker is an open-source container engine that lets you package an application and all its dependencies into a portable, self-contained unit. A container runs identically regardless of whether it is on your laptop, a CI runner, or a production server. This eliminates the classic "works on my machine" problem and makes deployments predictable. If you are new to Docker, start by understanding the three core concepts below, then work through the commands.
+
+## Core concepts
+
+<CardGroup cols={3}>
+  <Card title="Image" icon="layers">
+    A read-only template containing the filesystem needed to run an application. Think of it as a snapshot.
+  </Card>
+  <Card title="Container" icon="box">
+    A running instance of an image. Containers are isolated from each other and from the host.
+  </Card>
+  <Card title="Registry" icon="database">
+    A storage location for images. Docker Hub is the default public registry.
+  </Card>
+</CardGroup>
+
+## Installation
+
+<Tabs>
+  <Tab title="Linux (Ubuntu)">
+    ```bash
+    curl -fsSL https://get.docker.com | bash -s docker --mirror Aliyun
+    ```
+  </Tab>
+  <Tab title="Windows / macOS">
+    Download and install [Docker Desktop](https://www.docker.com/products/docker-desktop/). It includes Docker Engine, Docker Compose, and a GUI.
+  </Tab>
+</Tabs>
+
+---
+
+## Image management
+
+```bash
+# Search Docker Hub
+docker search nginx
+
+# Pull an image
+docker pull nginx:latest
+
+# List local images
+docker images
+
+# Remove an image
+docker rmi nginx:latest
+
+# Build an image from a Dockerfile in the current directory
+docker build -t myapp:1.0 .
+
+# Export an image to a tar file
+docker save -o nginx.tar nginx:latest
+
+# Import an image from a tar file
+docker load -i nginx.tar
+```
+
+---
+
+## Container management
+
+```bash
+# Run a container in the background
+docker run -d --name mynginx -p 80:80 nginx
+
+# Key flags:
+# -d              Run in background (detached)
+# --name          Assign a name to the container
+# -p HOST:CONT    Map host port to container port
+# -v HOST:CONT    Mount a host path into the container
+# -e KEY=VAL      Set an environment variable
+# --restart       Restart policy: no | always | on-failure | unless-stopped
+
+# List running containers
+docker ps
+
+# List all containers (including stopped)
+docker ps -a
+
+# Stop / start / restart
+docker stop mynginx
+docker start mynginx
+docker restart mynginx
+
+# Remove a container (must be stopped first)
+docker rm mynginx
+
+# Force-remove a running container
+docker rm -f mynginx
+
+# Open an interactive shell in a running container
+docker exec -it mynginx bash
+
+# Follow container logs
+docker logs -f mynginx
+
+# Inspect container metadata
+docker inspect mynginx
+
+# Live resource usage
+docker stats
+
+# Copy a file into a container
+docker cp file.txt mynginx:/path/
+
+# Copy a file out of a container
+docker cp mynginx:/path/file.txt ./
+```
+
+---
+
+## Volume management
+
+```bash
+# Create a named volume
+docker volume create mydata
+
+# List volumes
+docker volume ls
+
+# Inspect a volume
+docker volume inspect mydata
+
+# Remove a volume
+docker volume rm mydata
+
+# Remove all unused volumes
+docker volume prune
+```
+
+---
+
+## Network management
+
+```bash
+# List networks
+docker network ls
+
+# Create a custom network
+docker network create mynet
+
+# Remove a network
+docker network rm mynet
+
+# Connect a running container to a network
+docker network connect mynet mynginx
+```
+
+---
+
+## Dockerfile
+
+A Dockerfile is the recipe for building an image.
+
+### Basic structure
+
+```dockerfile
+# Base image
+FROM python:3.11-slim
+
+# Set working directory
+WORKDIR /app
+
+# Environment variables
+ENV PYTHONUNBUFFERED=1
+
+# Copy dependency manifest
+COPY requirements.txt .
+
+# Install dependencies
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy application source
+COPY . .
+
+# Declare the port the app listens on
+EXPOSE 8000
+
+# Default command
+CMD ["python", "app.py"]
+```
+
+### Dockerfile instruction reference
+
+| Instruction | Purpose |
+|-------------|---------|
+| `FROM` | Base image |
+| `WORKDIR` | Set the working directory |
+| `COPY` | Copy files from host to image |
+| `ADD` | Like COPY but also supports URLs and auto-extracts archives |
+| `RUN` | Execute a command during the build |
+| `CMD` | Default command when the container starts (can be overridden) |
+| `ENTRYPOINT` | Entry point that cannot be overridden by `docker run` |
+| `ENV` | Set environment variables |
+| `EXPOSE` | Document which port the container listens on |
+| `VOLUME` | Declare a mount point |
+| `USER` | Set the user for subsequent instructions |
+| `ARG` | Build-time variable (not available at runtime) |
+
+### Multi-stage build
+
+Multi-stage builds let you compile in one image and copy only the output to a lean runtime image, keeping the final image small:
+
+```dockerfile
+# Build stage
+FROM node:18 AS builder
+WORKDIR /app
+COPY package*.json ./
+RUN npm install
+COPY . .
+RUN npm run build
+
+# Runtime stage
+FROM nginx:alpine
+COPY --from=builder /app/dist /usr/share/nginx/html
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]
+```
+
+---
+
+## .dockerignore
+
+Exclude files from the build context (similar to `.gitignore`):
+
+```
+node_modules
+.git
+.env
+*.log
+__pycache__
+.vscode
+```
+
+<Tip>A well-crafted `.dockerignore` dramatically speeds up builds by preventing large directories like `node_modules` from being sent to the Docker daemon.</Tip>
+
+---
+
+## Registry mirror (China)
+
+If you are on a server in China where Docker Hub is slow, configure a mirror in `/etc/docker/daemon.json`:
+
+```json
+{
+  "registry-mirrors": [
+    "https://docker.mirrors.ustc.edu.cn",
+    "https://hub-mirror.c.163.com"
+  ]
+}
+```
+
+Then restart Docker:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl restart docker
+```
+
+---
+
+## Useful tips
+
+### Clean up disk space
+
+```bash
+# Remove stopped containers, unused networks, dangling images
+docker system prune -a
+
+# Show disk usage
+docker system df
+```
+
+### Auto-restart on reboot
+
+```bash
+docker run -d --restart=always nginx
+```
+
+### Resource limits
+
+```bash
+# Limit to 512 MB RAM and 1.5 CPUs
+docker run -d --memory="512m" --cpus="1.5" nginx
+```
+
+### Get a container's IP address
+
+```bash
+docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' container_name
+```
+
+---
+
+## Common service deployments
+
+<Tabs>
+  <Tab title="Nginx">
+    ```bash
+    docker run -d \
+      --name nginx \
+      -p 80:80 \
+      -v /path/to/html:/usr/share/nginx/html \
+      nginx:alpine
+    ```
+  </Tab>
+  <Tab title="MySQL">
+    ```bash
+    docker run -d \
+      --name mysql \
+      -p 3306:3306 \
+      -e MYSQL_ROOT_PASSWORD=password \
+      -v mysql_data:/var/lib/mysql \
+      mysql:8.0
+    ```
+  </Tab>
+  <Tab title="Redis">
+    ```bash
+    docker run -d \
+      --name redis \
+      -p 6379:6379 \
+      -v redis_data:/data \
+      redis:alpine \
+      redis-server --appendonly yes
+    ```
+  </Tab>
+  <Tab title="PostgreSQL">
+    ```bash
+    docker run -d \
+      --name postgres \
+      -p 5432:5432 \
+      -e POSTGRES_PASSWORD=password \
+      -v postgres_data:/var/lib/postgresql/data \
+      postgres:16
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+## Reference resources
+
+- [Docker official documentation](https://docs.docker.com/)
+- [Docker Hub](https://hub.docker.com/)
+- [Dockerfile best practices](https://docs.docker.com/develop/dev-best-practices/)

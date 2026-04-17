@@ -1,0 +1,160 @@
+{
+  "projectType": "general",
+  "projectName": "棒无の知识库",
+  "projectDescription": "A personal CS knowledge base covering backend development, frontend, algorithms, dev tools, and environment setup.",
+  "theme": "willow",
+  "primaryColor": "#00897B",
+  "lightColor": "#E0F2F1",
+  "darkColor": "#004D40",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Home",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": ["index", "code"]
+          }
+        ]
+      },
+      {
+        "tab": "Backend",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": ["backend/index"]
+          },
+          {
+            "group": "Python",
+            "pages": [
+              "backend/Python/index",
+              "backend/Python/fastapi",
+              "backend/Python/spider/index",
+              "backend/Python/spider/anti-spider",
+              "backend/Python/libs/index",
+              "backend/Python/libs/httpx",
+              "backend/Python/libs/wordcloud",
+              "backend/Python/libs/matplotlib"
+            ]
+          },
+          {
+            "group": "Go",
+            "pages": [
+              "backend/Go/index",
+              "backend/Go/gin/index"
+            ]
+          },
+          {
+            "group": "Database",
+            "pages": [
+              "backend/SQL/index",
+              "backend/SQL/Mysql基础语法",
+              "backend/SQL/Sqlite",
+              "backend/SQL/数据库知识点"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Frontend",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": ["frontend/index"]
+          },
+          {
+            "group": "Frameworks",
+            "pages": [
+              "frontend/Vue/index",
+              "frontend/Vue/NaiveUI",
+              "frontend/Nextjs/index",
+              "frontend/TailwindCSS/index",
+              "frontend/daisyui"
+            ]
+          },
+          {
+            "group": "Desktop",
+            "pages": [
+              "software/index",
+              "software/tauri"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Algorithms",
+        "groups": [
+          {
+            "group": "Algorithms",
+            "pages": [
+              "algo/index",
+              "algo/sliding_window",
+              "algo/bit"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Tools & Env",
+        "groups": [
+          {
+            "group": "Environment",
+            "pages": [
+              "env/index",
+              "env/markdown",
+              "env/github-workflow",
+              "env/Caddy",
+              "env/supervisor",
+              "env/docker",
+              "env/docker-compose",
+              "env/Jupyter",
+              "env/Fuwari",
+              "env/imgbed",
+              "env/CDN"
+            ]
+          },
+          {
+            "group": "Apps",
+            "pages": [
+              "apps/index",
+              "apps/Cursor",
+              "apps/CherryStudio",
+              "apps/Typora",
+              "apps/Scoop",
+              "apps/Rclone",
+              "apps/Rye",
+              "apps/Pyenv",
+              "apps/starship",
+              "apps/ShareX",
+              "apps/Apifox",
+              "apps/Barrier",
+              "apps/iTab",
+              "apps/Xizhi"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "About",
+        "groups": [
+          {
+            "group": "About",
+            "pages": [
+              "about/index",
+              "about/site"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Backend development notes: Python (FastAPI, web scraping), Go (Gin), SQL databases",
+    "Frontend development guides: Vue, Next.js, TailwindCSS, DaisyUI",
+    "Algorithm notes with LeetCode problem walkthroughs",
+    "Dev environment setup: Docker, Caddy, GitHub Actions, Jupyter",
+    "Software & tool recommendations with configuration tips",
+    "Desktop app development with Tauri"
+  ],
+  "publicApiSurface": []
+}

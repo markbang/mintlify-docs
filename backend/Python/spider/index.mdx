@@ -1,0 +1,165 @@
+---
+title: "Web Scraping with Python — From Basics to Advanced"
+description: "A practical guide to Python web scraping: the requests module, HTML parsing, concurrency, and handling static versus dynamically loaded pages."
+---
+
+Web scraping is the practice of programmatically collecting data from websites. Python's rich ecosystem — `requests` for HTTP, `BeautifulSoup` for parsing, and async frameworks for concurrency — makes it one of the best languages for the job. This section assumes you already know basic Python syntax and how to install and import packages.
+
+<Note>
+  Respect the `robots.txt` of any site you scrape, and review its terms of service. Scraping at high frequency without permission may violate the site's policies or applicable law.
+</Note>
+
+## Learning path
+
+<Tabs>
+  <Tab title="Fundamentals">
+    The core skills every scraper needs:
+
+    1. **`requests` module** — Send HTTP GET and POST requests and inspect the response.
+    2. **HTML basics** — Understand document structure so you can locate the data you want.
+    3. **Content extraction** — Use CSS selectors or XPath with `BeautifulSoup` or `lxml` to pull out specific elements.
+  </Tab>
+  <Tab title="Intermediate">
+    Once you are comfortable with static pages:
+
+    1. **Threads, processes, and async** — Speed up your scraper by running requests concurrently.
+    2. **Dynamic pages** — Handle JavaScript-rendered content with browser automation or by intercepting Ajax requests.
+    3. **Anti-scraping countermeasures** — Rotate User-Agents, manage cookies, and use proxy pools.
+  </Tab>
+</Tabs>
+
+## The `requests` module
+
+`requests` is the standard first tool for fetching web pages.
+
+```python
+import requests
+
+url = "https://example.com"
+response = requests.get(url)
+
+# Check status
+print(response.status_code)   # 200
+
+# Read the HTML
+print(response.text[:500])
+
+# Parse JSON responses
+data = response.json()
+```
+
+## HTML content extraction
+
+After fetching a page you need to locate specific elements. `BeautifulSoup` is the most approachable option:
+
+```python
+from bs4 import BeautifulSoup
+import requests
+
+response = requests.get("https://example.com")
+soup = BeautifulSoup(response.text, "html.parser")
+
+# Find by tag
+title = soup.find("h1").text
+
+# Find all matching elements
+links = soup.find_all("a", class_="article-link")
+for link in links:
+    print(link["href"], link.text)
+```
+
+## Concurrency patterns
+
+Running requests one after another is slow. Python offers three main concurrency models:
+
+<Tabs>
+  <Tab title="Threading">
+    ```python
+    import requests
+    from concurrent.futures import ThreadPoolExecutor
+
+    urls = [f"https://example.com/item/{i}" for i in range(20)]
+
+    def fetch(url):
+        return requests.get(url).text
+
+    with ThreadPoolExecutor(max_workers=5) as executor:
+        results = list(executor.map(fetch, urls))
+    ```
+
+    Threading is the simplest upgrade from serial code. It works well for I/O-bound scraping but shares memory, so watch out for race conditions.
+  </Tab>
+  <Tab title="Asyncio + httpx">
+    ```python
+    import asyncio
+    import httpx
+
+    urls = [f"https://example.com/item/{i}" for i in range(20)]
+
+    async def fetch_all(urls):
+        async with httpx.AsyncClient() as client:
+            tasks = [client.get(url) for url in urls]
+            responses = await asyncio.gather(*tasks)
+        return [r.text for r in responses]
+
+    results = asyncio.run(fetch_all(urls))
+    ```
+
+    Asyncio is more efficient than threading for large numbers of concurrent requests because it avoids thread-switching overhead.
+  </Tab>
+</Tabs>
+
+## Static vs. dynamic pages
+
+Before writing your scraper you need to know how the page loads its data:
+
+| Page type | Data in HTML source? | Tool to use |
+|-----------|----------------------|-------------|
+| Static | Yes | `requests` + `BeautifulSoup` |
+| Ajax (dynamic) | No — loaded via JS | Intercept the XHR/Fetch request directly |
+| SPA (React/Vue) | No — rendered by JS | `Playwright` or `Selenium` |
+
+To check: open the page, right-click → View Page Source. If the data you want is absent, it is loaded dynamically.
+
+## Finding Ajax endpoints
+
+When a page loads data via Ajax you can capture the underlying API request directly — which is faster and easier than browser automation:
+
+<Steps>
+  <Step title="Open DevTools">
+    Press `F12` and navigate to the **Network** tab. Check **Fetch/XHR** to filter to Ajax requests only.
+  </Step>
+  <Step title="Trigger the data load">
+    Scroll, click a button, or change a filter on the page. Watch the Network tab for new requests to appear.
+  </Step>
+  <Step title="Inspect the request">
+    Click on the request to see its URL, headers, and payload. You can search the source for `get` or `post` to find the Ajax function.
+  </Step>
+  <Step title="Replicate with requests">
+    Copy the URL and any required headers or body parameters, then send the same request with `requests` or `httpx`.
+
+    ```python
+    import requests
+
+    url = "https://example.com/api/comments?page=1"
+    headers = {"X-Requested-With": "XMLHttpRequest"}
+    response = requests.get(url, headers=headers)
+    data = response.json()
+    ```
+  </Step>
+</Steps>
+
+<Tip>
+  If replaying the Ajax request directly fails, try adding a `Referer` header matching the page URL, and include any cookies from your browser session. See the [anti-scraping guide](/backend/Python/spider/anti-spider) for more detail.
+</Tip>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Anti-scraping techniques" icon="shield" href="/backend/Python/spider/anti-spider">
+    Learn how to handle headers, cookies, Ajax, and IP-based rate limiting.
+  </Card>
+  <Card title="httpx library" icon="arrows-left-right" href="/backend/Python/libs/httpx">
+    A modern HTTP client with both sync and async support — ideal for large concurrent scrapers.
+  </Card>
+</CardGroup>

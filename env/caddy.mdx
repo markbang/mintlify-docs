@@ -1,0 +1,119 @@
+---
+title: "Caddy Server: Automatic HTTPS Reverse Proxy Setup"
+description: "Install and configure Caddy as a reverse proxy on Linux. Caddy handles TLS certificates automatically via Let's Encrypt, making HTTPS setup trivially simple."
+sidebarTitle: "Caddy Server"
+---
+
+Caddy is a modern web server written in Go. Its defining feature is automatic HTTPS: point a domain at your server, write a two-line config, and Caddy takes care of obtaining and renewing a Let's Encrypt certificate with zero additional configuration. Compared to Nginx or Apache, the operational overhead is dramatically lower — there are no certificate renewal cron jobs, no SSL block boilerplate, and no need to reload the server after cert renewal.
+
+## Installation
+
+Install Caddy on Ubuntu or Debian by adding the official Cloudsmith repository:
+
+```bash
+sudo apt install -y debian-keyring debian-archive-keyring apt-transport-https
+curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | sudo gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' | sudo tee /etc/apt/sources.list.d/caddy-stable.list
+sudo apt update
+sudo apt install caddy
+```
+
+<Note>Caddy is available as a single static binary. If you prefer, you can download it directly from [caddyserver.com/download](https://caddyserver.com/download) without adding a repository.</Note>
+
+## Minimal configuration
+
+The simplest useful Caddyfile is a reverse proxy:
+
+```json
+example.com {
+    reverse_proxy localhost:3000
+}
+```
+
+Replace `example.com` with your domain and `3000` with the port your application listens on. That is the entire configuration needed to:
+
+- Serve your application over HTTPS
+- Automatically obtain a Let's Encrypt certificate
+- Automatically redirect HTTP → HTTPS
+- Renew the certificate before expiry
+
+<Tip>The only prerequisite is that your domain's DNS A record points to the server's public IP address before Caddy starts. Caddy uses the HTTP-01 ACME challenge, which requires an inbound connection on port 80.</Tip>
+
+## How it works
+
+<Steps>
+  <Step title="Point DNS to your server">
+    Create an A record for `example.com` pointing to your server's IP address.
+  </Step>
+  <Step title="Write the Caddyfile">
+    Create or edit `/etc/caddy/Caddyfile` with the reverse proxy block shown above.
+  </Step>
+  <Step title="Reload Caddy">
+    ```bash
+    sudo systemctl reload caddy
+    ```
+    Caddy will automatically negotiate a certificate via Let's Encrypt on first request.
+  </Step>
+</Steps>
+
+## Managing the service
+
+Caddy integrates with systemd on Linux:
+
+```bash
+# Start Caddy
+sudo systemctl start caddy
+
+# Stop Caddy
+sudo systemctl stop caddy
+
+# Reload configuration without downtime
+sudo systemctl reload caddy
+
+# Enable on boot
+sudo systemctl enable caddy
+
+# Check status
+sudo systemctl status caddy
+```
+
+## Useful configuration patterns
+
+### Multiple sites in one Caddyfile
+
+```json
+blog.example.com {
+    reverse_proxy localhost:4000
+}
+
+api.example.com {
+    reverse_proxy localhost:8080
+}
+```
+
+### Serving static files
+
+```json
+example.com {
+    root * /var/www/html
+    file_server
+}
+```
+
+### Static files with a fallback for SPAs
+
+```json
+example.com {
+    root * /var/www/app
+    try_files {path} /index.html
+    file_server
+}
+```
+
+<Warning>If Caddy cannot reach Let's Encrypt (e.g., the server is behind a firewall that blocks port 80 outbound, or DNS has not propagated yet), certificate issuance will fail. Check `sudo journalctl -u caddy -f` for error output.</Warning>
+
+## Reference resources
+
+- [Caddy official documentation](https://caddyserver.com/docs/)
+- [Caddyfile reference](https://caddyserver.com/docs/caddyfile)
+- [ACME challenges](https://caddyserver.com/docs/automatic-https)

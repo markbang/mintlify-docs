@@ -1,0 +1,85 @@
+---
+title: "Python Third-Party Libraries — Overview and Navigation"
+description: "A practical introduction to Python's third-party library ecosystem: what they are, how to use them, and how to find the right library for any task."
+---
+
+Python ships with a broad standard library, but its real power comes from the thousands of third-party packages available on PyPI. Third-party libraries are separate packages you install — they are not bundled with Python by default — but you use them the same way as any built-in module: with an `import` statement. You access a library's functions using the pattern `library.function`, and if a library contains sub-libraries, you navigate them like a file path: `library.sublibrary.function`.
+
+## Standard library vs. third-party
+
+| Type | Ships with Python | Install required | Example |
+|------|------------------|-----------------|---------|
+| Standard library | Yes | No | `os`, `datetime`, `json` |
+| Third-party | No | `pip install` | `pandas`, `httpx`, `numpy` |
+
+Both are called with `import` exactly the same way:
+
+```python
+import os             # standard library
+import pandas as pd   # third-party
+```
+
+## How to learn third-party libraries
+
+You do not need to memorise every function in every library. A more sustainable approach:
+
+1. **Learn the commonly used libraries well** — `numpy` and `pandas` for data work, `re` and `BeautifulSoup` for extraction tasks. These come up constantly, so investing time pays off.
+2. **Survey unfamiliar libraries via their documentation** — Read through the official docs once. Understand what the library does and what its main functions are. Take notes.
+3. **Look things up as you go** — Keep your notes handy. When you need a function you have used before, check your notes rather than trying to remember it cold.
+
+Think of it like building construction: you do not need to understand how bricks are manufactured to use them effectively. You just need to know what they can do and how to fit them together.
+
+<Tip>
+  Keep a personal notes file for each library you use. Record the functions you reach for most often with short code snippets. This guide exists for exactly that purpose.
+</Tip>
+
+## Finding the right library
+
+When you need to do something new in Python, the fastest path is usually to search for an existing library rather than build from scratch. A community-maintained list with 26k+ GitHub stars covers most categories you will encounter:
+
+- Awesome Python CN: https://github.com/jobbole/awesome-python-cn
+
+## Libraries covered in this section
+
+<CardGroup cols={2}>
+  <Card title="httpx" icon="arrows-left-right" href="/backend/Python/libs/httpx">
+    A modern HTTP client supporting synchronous and asynchronous requests. The recommended upgrade from `requests` for async codebases.
+  </Card>
+  <Card title="wordcloud" icon="cloud" href="/backend/Python/libs/wordcloud">
+    Generate word cloud visualisations from text, including full support for Chinese text via jieba segmentation.
+  </Card>
+  <Card title="matplotlib" icon="chart-line" href="/backend/Python/libs/matplotlib">
+    The foundational 2D plotting library for Python. Create charts, histograms, scatter plots, and publication-quality figures.
+  </Card>
+</CardGroup>
+
+## Common library categories
+
+| Goal | Libraries to explore |
+|------|---------------------|
+| HTTP requests | `requests`, `httpx`, `aiohttp` |
+| HTML/XML parsing | `BeautifulSoup`, `lxml`, `parsel` |
+| Data analysis | `pandas`, `numpy`, `polars` |
+| Visualisation | `matplotlib`, `seaborn`, `plotly` |
+| Word clouds | `wordcloud` |
+| Chinese NLP | `jieba` |
+| Automation | `pyautogui`, `Playwright` |
+| Deep learning | `PyTorch`, `TensorFlow` |
+| Task queues | `celery`, `ARQ` |
+
+## Installation pattern
+
+All third-party packages are installed with `pip`:
+
+```bash
+pip install package-name
+```
+
+For managing dependencies across projects, use a virtual environment:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate    # macOS / Linux
+.venv\Scripts\activate       # Windows
+pip install package-name
+```
